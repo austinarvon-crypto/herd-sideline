@@ -32,7 +32,8 @@ function spot(x,minutes){
   if(x.q>4)ok(x.clock===0);
   if(x.phase==='try')ok(x.spot===97&&x.down===1&&x.toGo===3);
   if(x.phase==='kickoff')ok([20,35].includes(x.spot)&&x.q<=4&&x.down===1&&x.toGo===10);
-  if(x.q<=4&&x.phase!=='try'&&x.phase!=='final')ok(x.clock>0);
+  if(own(x,'untimed'))ok(x.untimed===true&&[2,4].includes(x.q)&&!x.clock&&x.phase==='scrimmage');
+  else if(x.q<=4&&x.phase!=='try'&&x.phase!=='final')ok(x.clock>0);
 }
 // Keep the v1 envelope. Past seasons and in-progress games can contain a mix of
 // original and expanded calls, including snaps without a tactical adjustment.
@@ -60,10 +61,11 @@ function validateLog(g) {
   list(g.log,0,4000);
   for(let i=0;i<g.log.length;i++){
     const e=g.log[i];
-    shape(e,'phase poss spot down toGo q clock kind offId defId offense defense yards returnYards air td safety recovered outcome headline text score','distance cpuTimeout adjust');
+    shape(e,'phase poss spot down toGo q clock kind offId defId offense defense yards returnYards air td safety recovered outcome headline text score','distance cpuTimeout adjust flag untimed');
     ok(typeof e.phase==='string'&&own(logCalls,e.phase)&&logCalls[e.phase].includes(e.offId));
-    ok(typeof e.kind==='string'&&own(outcomes,e.kind)&&outcomes[e.kind].includes(e.outcome));
+    ok(typeof e.kind==='string'&&own(outcomes,e.kind)&&(outcomes[e.kind].includes(e.outcome)||e.outcome==='noPlay'&&e.flag?.pre===true));
     spot(e,g.minutes);
+    if(e.untimed)ok(i>0&&g.log[i-1].flag?.accepted&&!g.log[i-1].flag.pre&&g.log[i-1].q===e.q);
     if(!i)ok(e.phase==='kickoff'&&e.poss===g.firstKicker&&e.q===1&&e.clock===g.minutes*60&&e.spot===35);
     ok((e.q===q&&e.clock<=clock)||e.q===q+1);
     q=e.q;clock=e.clock;
@@ -93,6 +95,24 @@ function validateLog(g) {
     if(e.kind==='fg'||e.kind==='pat')ok(e.distance===117-e.spot);
     else ok(!own(e,'distance'));
     const p=e.poss, other=1-p, a=box[p];
+    if(own(e,'flag')){
+      const f=e.flag;
+      shape(f,'code name team pre spot end yards first kept accepted result');
+      bool(f.accepted);safe(f.result,90);
+      ok(typeof f.code==='string');
+      const check=FB.enforcement(e,f.code);
+      ok(check&&Object.keys(check).every(k=>check[k]===f[k]));
+      if(f.pre)ok(f.accepted&&!e.yards&&!e.returnYards&&!e.air&&f.result==='No play');
+      if(!f.accepted)ok(f.result===e.headline);
+      else {
+        ok(!e.td&&!e.safety&&!e.recovered&&!e.cpuTimeout);
+        if(!f.kept){
+          if(f.first)a.first++;
+          score(e.score);ok(equal(board,e.score));continue;
+        }
+        if(e.yards<e.toGo){a.first++;if(e.down===3)a.third++}
+      }
+    }
     const turnover=['interception','fumble'].includes(e.outcome);
     const returned=turnover||e.kind==='punt'||e.kind==='kickoff';
     if(e.phase==='scrimmage'&&['run','pass','spike','kneel'].includes(e.kind)&&e.outcome!=='clock'){
@@ -123,7 +143,7 @@ function validateLog(g) {
   if(!g.log.length)ok(g.phase==='kickoff'&&g.q===1&&g.spot===35&&g.clock===g.minutes*60&&g.poss===g.firstKicker);
 }
 function validateGame(g,v,s){
-  shape(g,'teams difficulty minutes home score q clock timeouts stats log seed intent ot reads firstKicker phase poss running spot down toGo');
+  shape(g,'teams difficulty minutes home score q clock timeouts stats log seed intent ot reads firstKicker phase poss running spot down toGo','untimed ruling');
   ok(g.minutes===v.minutes&&g.difficulty===v.difficulty);
   list(g.teams,2);
   team(g.teams[0],s?s.team:teams.get(MU));
@@ -156,6 +176,14 @@ function validateGame(g,v,s){
     if(done)ok(equal(g.score,task.score));
   }
   validateLog(g);
+  if(g.untimed){
+    const last=g.log.at(-1);
+    ok(last?.flag?.accepted&&!last.flag.pre&&last.q===g.q&&!g.running);
+  }
+  if(own(g,'ruling')){
+    const r=g.ruling;shape(r,'id tempo adjust');
+    ok(!done&&['hurry','normal','chew'].includes(r.tempo)&&typeof r.id==='string'&&typeof r.adjust==='string'&&FB.preview(g,r.id,r.tempo,r.adjust));
+  }
   if(!done)ok(FB.calls(g).some(c=>c.id===FB.suggest(g)));
 }
 
@@ -290,7 +318,7 @@ globalThis.checkHerdSave=d=>{
   shape(d,'app version prefs slots last');
   ok(d.app==='Herd Sideline'&&d.version===1);
   const p=d.prefs;
-  shape(p,'speed difficulty minutes sound assist');
+  shape(p,'speed difficulty minutes sound assist','autoFlags');if(own(p,'autoFlags'))bool(p.autoFlags);
   num(p.speed,0,3);num(p.difficulty,0,3);ok(durations.includes(p.minutes));bool(p.sound);bool(p.assist);
   shape(d.slots,'',modes.join(' '));
   ok(d.last===null||modes.includes(d.last)&&own(d.slots,d.last));

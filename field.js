@@ -255,7 +255,154 @@ function passPath(id,side,u,v,p,depth,y,breakAt){
  }
  return [u,v]
 }
-function draw(canvas,g,e=null,t=0){
+// Seekable officials. Lateral distances and arm endpoints use the same pixel
+// grid as the players. Nothing here rolls a result or mutates a saved play.
+function official(x,y,white,face,stride,pose='watch',a=0,lane=0){
+ if(x<-24||x>W+24)return;
+ x=int(x);y=int(y);
+ const steel='#708497',coal='#101928',cuff='#c0cccf',skin=white?'#ecae70':lane>0?'#b67248':'#dd9558';
+ const step=Math.sin(stride*Math.PI*2),bend=pose==='place'?a:0;
+ const bob=int(6*bend-Math.abs(step)),reach=int(4*bend)*face;
+ shadow(x,y,10);
+ const p=(u,v,w,h,c)=>rect(x+u,y+v,w,h,c);
+ // Footwork, stirrup stripes and dark cleats.
+ for(const d of [-1,1]){
+   const foot=d*(3+int(3*step)),lift=int(Math.max(0,step*d)*3)+(pose==='kick'&&d===face?int(a*6):0);
+   p(foot-2,-8-lift,5,8,coal);p(foot-2+(d===1?3:1),-7-lift,1,5,cuff);
+   p(foot-3,-2-lift,7,3,coal);p(foot-2,-1-lift,4,1,steel);
+   p(d*3-3,-12+bob,7,6,coal);p(d*4-1,-11+bob,2,5,cuff)
+ }
+ x+=reach;y+=bob;
+ p(-8,-22,17,13,coal);
+ for(let i=-6;i<=4;i+=5)p(i,-21,3,10,snow);
+ p(-6,-11,13,2,ink);p(-1,-11,3,1,steel);
+ // Face, cap and whistle.
+ p(-5,-31,11,11,coal);p(-4,-28,9,7,skin);
+ p(-4,-28,9,2,'#8e5039');p(face*3,-25,2,2,coal);
+ p(-1,-22,3,2,coal);p(0,-21,2,1,cuff);
+ p(-6,-32,13,6,coal);p(-4,-33,9,2,coal);
+ p(-4,-32,9,4,white?snow:'#243049');p(-5,-31,11,3,white?snow:'#243049');
+ p(-6,-28,13,1,white?cuff:snow);p(face===1?4:-9,-28,6,2,coal);
+ p(face===1?4:-9,-28,6,1,white?snow:cuff);
+ if(!white)p(0,-32,1,4,snow);
+ // Hands move between a relaxed stance and the ruling, with a bent elbow.
+ for(const d of [-1,1]){
+   const front=d===face,base=d*8,sw=d*int(step*3);
+   let hx=base+sw,hy=-10,ex=d*10,ey=-15;
+   switch(pose){
+    case 'score':hx=d*9;hy=-38;ex=d*10;ey=-29;break;
+    case 'safety':hx=d*2;hy=-37;ex=d*10;ey=-30;break;
+    case 'wave':hx=d*(16-17*Math.sin(Math.PI*a)**2);hy=-17+d;ex=d*10;ey=-17;break;
+    case 'throw':if(front){hx=d*15;hy=-27;ex=d*10;ey=-22}break;
+    case 'point':if(front){hx=d*17;hy=-19;ex=d*11;ey=-19}break;
+    case 'place':if(front){hx=d*12;hy=-9;ex=d*11;ey=-12}break;
+    case 'hold':hx=d<0?-9:-8;hy=d<0?-28:-21;ex=d<0?-9:4;ey=d<0?-15:-13;break;
+    case 'hips':hx=d*5;hy=-11;ex=d*11;ey=-14;break;
+    case 'cross':hx=-d*5;hy=-14;ex=d*9;ey=-18;break;
+    case 'mask':if(front){hx=d*5;hy=-24+int(6*a);ex=d*13;ey=-19}break;
+    case 'push':hx=face*(14+d*2);hy=-19+d*4;ex=face*7;ey=-13+d*4;break;
+    case 'foul':hx=d*3;hy=-33+d;ex=d*11;ey=-24;break;
+    case 'roll':hx=d*5*Math.cos(a*10);hy=-16+d*4*Math.sin(a*10);break;
+   }
+   const f=pose==='wave'||pose==='roll'?tween(a,0,.2):a;
+   hx=int(mix(base+sw,hx,f));hy=int(mix(-10,hy,f));
+   ex=int(mix(d*10,ex,f));ey=int(mix(-15,ey,f));
+   const link=(u,v,U,V,c,w)=>{
+    const n=Math.max(Math.abs(U-u),Math.abs(V-v),1);
+    for(let i=0;i<=n;i++)p(int(mix(u,U,i/n))-(w>>1),int(mix(v,V,i/n))-(w>>1),w,w,c)
+   };
+   link(base,-19,ex,ey,coal,5);link(ex,ey,hx,hy,coal,5);
+   link(base,-19,ex,ey,snow,3);link(ex,ey,hx,hy,skin,3);
+   p(base-1,-20,2,4,coal);p(hx-2,hy-2,5,5,coal);p(hx-1,hy-1,3,3,skin)
+ }
+}
+function flagCloth(x,y,z,t){
+ shadow(x,y,7);
+ const b=y-z,f=t<1?Math.cos(t*13):1,dy=t<1?Math.sin(t*21)*3:1;
+ // Dark edging keeps the folded flag readable over a white yard line.
+ for(let i=0;i<10;i++){
+  const h=i>6?3:6,a=x+(i-4)*f,v=b+dy*Math.sin(i*.5+t*7);
+  rect(a-1,v-h-1,4,h+2,ink);rect(a,v-h,2,h,i%3?'#ffdf0b':'#ffaf00')
+ }
+ rect(x-6,b-8,13,10,ink);rect(x-5,b-7,11,8,'#e49400');rect(x-5,b-7,11,6,'#ffdf08');rect(x-4,b-7,7,2,'#fff897');
+ rect(x+5,b-3,4,4,ink);rect(x+5,b-3,3,3,'#ffdf08');rect(x-6,b-4,5,2,'#fff56d')
+}
+const foulPose={falseStart:'roll',delay:'cross',unabated:'hips',offside:'hips',hold:'hold',illegalShift:'push',illegalMotion:'point',defHold:'hold',dpi:'push',opi:'push',roughPasser:'foul',faceMask:'mask',runKicker:'kick',roughKicker:'foul'};
+// Wings track the sideline, then close in to mark the runner down. The
+// referee trails the action and makes the announcement from the backfield.
+function crew({project,dir,s,active,pre,time,whistle,bx,by,land,throwT,endY,missed,fg,score,tackle,carry}){
+ const flag=s.flag,spot=flag?clamp(flag.spot-s.spot,-s.spot,100-s.spot):0;
+ const result=active&&!flag,deadSpot=result&&tackle&&carry>=0&&!score&&!s.safety;
+ const near=by<0?-1:1;
+ const passFlag=flag&&['dpi','opi'].includes(flag.code);
+ const side=endY<0?-1:1;
+ const tossAt=pre?.08:passFlag?land-.13:flag?.code==='faceMask'?.72:flag?.code==='roughPasser'?throwT+.02:.24;
+ const toss=tween(time,tossAt,tossAt+.23);
+ const throwPose=flag?tween(time,tossAt-.06,tossAt+.025)*(1-tween(time,tossAt+.08,tossAt+.21)):0;
+ const spotted=deadSpot?tween(whistle,.04,.85):0;
+ const targetX=project(bx),targetY=mid+by;
+ // Bring boundary plays back to the near hash. On inside runs leave room
+ // between the spotting official and the pile at the same yard line.
+ const placeY=Math.abs(by)>53?mid+near*34:targetY+near*33;
+ const roam=active?tween(time,.1,.94):0;
+ const rulings=score?'score':s.safety?'safety':missed||fg||s.kind==='spike'?'wave':'';
+ const rulingAt=fg?land:missed?land:s.kind==='spike'?.40:.91;
+ const signal=result&&rulings?tween(time,rulingAt-.025,Math.min(.997,rulingAt+.09)):0;
+ const source=flag&&flag.pre?0:spot;
+ const ruling={};
+ // A flag stays at the foul, independent of the scrolling camera.
+ const onField=flag&&time>=tossAt;
+ const thrownByWing=flag&&(passFlag||flag.code==='faceMask');
+ const baseU=s.kind==='punt'?-15:s.kind==='fg'||s.kind==='pat'?-12:-10;
+ const refX=project(mix(baseU,bx-8.2,roam)),refY=mid+49+int(15*roam);
+ let fromX=refX,fromY=refY,throwDir=dir;
+ const look=flag&&flag.team===s.poss?-dir:dir;
+ let pose='watch',amount=0,facing=dir;
+ if(flag){
+  const announce=pre?tween(time,.42,.93):tween(whistle,0,.61);
+  if(whistle>.68){
+   pose='point';amount=tween(whistle,.68,.84);facing=look
+  }else if(announce>0){
+   pose=foulPose[flag.code]||'foul';amount=announce
+  }else if(!thrownByWing&&throwPose>0){
+   pose='throw';amount=throwPose
+  }
+ }
+ const walking=active&&time<.94?time*3:0;
+ official(refX,refY,true,facing,walking,pose,amount);
+ for(const d of [-1,1]){
+  const y0=d<0?top+23:bottom+10;
+  const route=active?tween(time,.07,.90):0;
+  const runTo=(d<0?1.8:-2.9)*(1-route)+bx*route;
+  // Widen the angle when the ball reaches this official's boundary.
+  const gap=d===near?route*tween(Math.abs(by),38,74):0;
+  let x=project(runTo)-dir*gap*43,y=y0;
+  let stance='watch',motion=0,face=d<0?-dir:dir;
+  if(signal){
+   stance=rulings;motion=stance==='wave'?.52*signal+.48*whistle:signal
+  }else if(thrownByWing&&d===side&&throwPose>0){
+   stance='throw';motion=throwPose;face=project(source)<x?-1:1
+  }
+  if(deadSpot&&d===near){
+   // Mark forward progress from the side, keeping the ball carrier visible.
+   const close=tween(time,.82,1)*.34+.66*spotted;
+   face=dir;x=mix(x,targetX-17*dir,close);
+   y=mix(y0,placeY,close);
+   if(whistle>.15){stance='place';motion=tween(whistle,.15,.64)}
+  }
+  if(thrownByWing&&d===side){fromX=x;fromY=y;throwDir=face}
+  const stride=active&&time<.90?time*4:spotted>0&&spotted<1?spotted*2:0;
+  official(x,y,false,face,stride,stance,motion,d)
+ }
+ if(onField){
+  const a=project(source),b=mid+(passFlag||flag.code==='faceMask'?side*60:15);
+  const z=25*(1-toss)+Math.sin(Math.PI*toss)*(fromY<mid?18:41);
+  ruling.flag=[mix(fromX+throwDir*14,a,toss),mix(fromY,b,toss),z,toss]
+ }
+ if(deadSpot&&whistle>.37)ruling.spot=[targetX,placeY-3];
+ return ruling
+}
+function draw(canvas,g,e=null,t=0,whistle=0){
  if(!canvas||!g?.teams)return;
  const key=g.teams.map(k=>k.abbr+k.color).join('-')+g.home;
  if(key!==pair){kit=g.teams.map((k,i)=>uniform(k,i===(g.home===1?1:0)));backdrop(g.teams,g.home);pair=key}
@@ -267,9 +414,10 @@ function draw(canvas,g,e=null,t=0){
  const fakeRun=id==='fakeRun',fakePass=id==='fakePass',boot=id==='boot'||id==='twoBoot', sneak=id==='sneak';
  const special=shot||fakeRun||fakePass,defId=s.defId, blocked=s.headline==='Kick blocked'||s.headline==='Blocked punt';
  const thrown=setPass&&!sack, holder=fg||fakePass?-7:punt?Math.max(-11,-start-7.5):kick?0:sneak?-1.4:-4;
- const active=!!(e&&s.outcome!=='clock'), raw=active?clamp(t):0; t=loose?clamp(raw/.72):raw;
+ const pre=!!(e&&(s.outcome==='noPlay'||s.flag?.pre)),time=e?clamp(t):0,td=!!(s.td&&!s.flag);
+ const active=!!(e&&s.outcome!=='clock'&&!pre), raw=active?time:0; t=loose?clamp(raw/.72):raw;
  const flip=(s.down===2||s.down===4)?-1:1, run=k==='run';
- const fair=s.headline==='Fair catch', madeTry=phase==='try'&&s.yards===3, gain=s.yards||0,air=fg?(blocked?1:109-start):thrown?(s.air??gain):gain, ry=s.returnYards||0;
+ const fair=s.headline==='Fair catch', madeTry=!s.flag&&phase==='try'&&s.yards===3, gain=s.yards||0,air=fg?(blocked?1:109-start):thrown?(s.air??gain):gain, ry=s.returnYards||0;
  const [slot,width,breakAt,release]=routes[id]||routes.slants;
  // Mirror the eligible receivers with the play, not just the destination.
  const rec=flip===1?slot:({7:9,8:10,9:7,10:8}[slot]||slot);
@@ -330,7 +478,7 @@ function draw(canvas,g,e=null,t=0){
   }
  }
  // Follow the play in possession-relative yards. Keep both goal lines visible at their ends.
- if(s.td||madeTry)bx+=(carry>=11?-1:1)*1.45*tween(raw,.885,.99);
+ if(td||madeTry)bx+=(carry>=11?-1:1)*1.45*tween(raw,.885,.99);
  if(carry>=0)by=clamp(by,-84,114);
  const world=v=>origin+Y*(att===0?start+v:100-start-v);
  const lead=kick?8:thrown?4.6:3.3;
@@ -347,7 +495,7 @@ function draw(canvas,g,e=null,t=0){
  }
  post(origin-9*Y-camera);post(origin+109*Y-camera);
  const actors=[], rush=defId==='man'||defId==='stack'||defId==='fire'||defId==='overload',edge=defId==='edge', coverage=shell[defId];
- const tackle=!madeTry&&!fair&&!s.td&&!missed&&!fg&&s.outcome!=='touchback'&&k!=='spike'&&k!=='kneel';
+ const tackle=!madeTry&&!fair&&!td&&!missed&&!fg&&s.outcome!=='touchback'&&k!=='spike'&&k!=='kneel';
  const tHit=tween(t,thrown?land-.04:.46,.91), late=tween(t,.43,.90);
  for(let n=0;n<22;n++){
    const attack=n<11,i=n%11;
@@ -390,7 +538,7 @@ function draw(canvas,g,e=null,t=0){
           if(t>.42){pose='stand';u+=2*tween(t,.55,.93)}
          }else{
           const chaser=i===2||i===6;
-          const aim=fair?-3:chaser?(s.td?1.5:-.75):-(i%4)*1.7-2;
+          const aim=fair?-3:chaser?(td?1.5:-.75):-(i%4)*1.7-2;
           u=mix(u,Math.max(end,air-21)+aim,cover)-Math.max(0,ry-21)*finish;
           v=mix(v,chaser?finalY+(i===2?-6:12):v*.7+finalY*.24,cover);
           if(chaser&&tackle&&t>.94)pose=i===2?'down':'block'
@@ -481,7 +629,7 @@ function draw(canvas,g,e=null,t=0){
          else if(t>.25)pose='stand'
        }else if((sack&&i===2)||(!sack&&i===close)||(pick&&i===0)){
          const to=sack?.87:thrown?land:.75,motion=tween(t,.1,to);
-         const gap=pick||sack?0:missed?2:s.td||madeTry?-1.65:1.1;
+         const gap=pick||sack?0:missed?2:td||madeTry?-1.65:1.1;
          const dx=thrown?air:gain,dy=thrown?targY:endY;
          u=mix(u,dx+gap,motion);v=mix(v,dy+(pick?0:5),motion);
          if(pick&&i===close){u+=4*finish;v-=25*finish;f=-1}
@@ -515,11 +663,11 @@ function draw(canvas,g,e=null,t=0){
            v=mix(v,endY+(i%2?1:-1)*(12+(i%3)*15),tHit);
            f=u<bx?1:-1
          }else u-=2*early
-         if(s.adjust==='wrap'&&i===8&&!s.td){u=mix(u,bx+.9,tHit);v=mix(v,by-10,tHit)}
+         if(s.adjust==='wrap'&&i===8&&!td){u=mix(u,bx+.9,tHit);v=mix(v,by-10,tHit)}
        }
      }
    }
-   if(n!==carry&&(s.td||madeTry)&&raw>.65){
+   if(n!==carry&&(td||madeTry)&&raw>.65){
      const exit=tween(raw,.65,.99);
      if(run&&attack&&i!==0&&i!==1&&!line)v+=exit*(i%2?1:-1)*22;
      if(!attack&&run){u-=2*exit;v=mix(v,v*.56,exit)}
@@ -528,7 +676,7 @@ function draw(canvas,g,e=null,t=0){
      u=bx;v=by;
      if(run&&t>.27||done&&!fg&&!missed)pose='run';if(loose&&raw>.77)pose='run';
      if(tackle&&(loose?raw>.975:t>.935))pose='down';if(fair&&done)pose='stand';
-     if((s.td||madeTry)&&raw>.945)pose='catch'
+     if((td||madeTry)&&raw>.945)pose='catch'
    }
    if(loose&&raw>.68&&n!==12){
      if(attack&&(run&&i===runner||thrown&&i===rec)){u=gain;v=endY;pose='down'}
@@ -540,6 +688,7 @@ function draw(canvas,g,e=null,t=0){
  }
  const ballX=project(bx),ballY=int(mid+by),hi=carry>=0;
  actors.sort((a,b)=>a.n===carry?1:b.n===carry?-1:a.y-b.y);
+ const ruling=crew({project,dir,s,active,pre,time,whistle:clamp(whistle),bx,by,land,throwT,endY,missed,fg,score:td||madeTry||fg&&s.outcome==='good',tackle,carry});
  for(const a of actors)shadow(a.x,a.y);
  if(!hi)shadow(ballX,ballY,6);
  for(const a of actors){
@@ -567,7 +716,9 @@ function draw(canvas,g,e=null,t=0){
    rect(ballX+Math.cos(a)*(9+17*v),ballY-9+Math.sin(a)*(5+12*v),4-3*v,4-3*v,i%2?snow:gold)
   }
  }
- if(active&&(s.td||madeTry)&&raw>.78)for(let i=0;i<68;i++){
+ if(ruling?.spot)football(...ruling.spot,false);
+ if(ruling?.flag)flagCloth(...ruling.flag);
+ if(active&&(td||madeTry)&&raw>.78)for(let i=0;i<68;i++){
    const v=ramp(raw,.78,1);
    const x=(i*33+19+Math.sin(i*7+v*8)*6)%W, y=v*(132+(i%8)*15)-(i%3)*42;
    rect(x,y,4,(i%3)+2,i%2?gold:snow)

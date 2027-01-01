@@ -178,7 +178,7 @@ function calls(g) {
   return ids.map(key=> key==='fg'?{...book.fg,label:(117-g.spot)+' yd FG',hint:round(fgChance(g)*100)+'% estimate • three points.'}:book[key]);
 }
 function timeout(g) {
-  if (!g.running || !g.timeouts[0] || g.phase!=='scrimmage'||g.ot) return false;
+  if (g.ruling || !g.running || !g.timeouts[0] || g.phase!=='scrimmage'||g.ot) return false;
   g.timeouts[0]--; g.running=false;
   return true;
 }
@@ -375,7 +375,7 @@ function touchdown(g,e,p,returnTD=false) {
 }
 function tick(g,n) { if (!g.ot) g.clock=Math.max(0,g.clock-n) }
 function nextPeriod(g) {
-  if (g.clock>0 || g.ot || g.phase==='try' || g.phase==='final') return;
+  if (g.untimed || g.clock>0 || g.ot || g.phase==='try' || g.phase==='final') return;
   g.running=false;
   if (g.q===4) {
     if (trail(g)===0) overtime(g);
@@ -631,7 +631,143 @@ function scrimmage(g,e) {
   if (first) resetDowns(g,endSpot);
   else {g.spot=endSpot; g.down++;g.toGo-=y}
 }
-function step(g,id,tempo='normal',adjust='base') {
+// One flag per down. The spot and the line to gain always use the original
+// offense's coordinates, even after a return or a change of possession in OT.
+const rules={
+  falseStart:['False start',-5,'pre'],delay:['Delay of game',-5,'pre'],
+  unabated:['Offside with contact',5,'pre'],offside:['Offside',5],
+  hold:['Offensive holding',-10],illegalShift:['Illegal shift',-5],illegalMotion:['Illegal motion',-5],
+  defHold:['Defensive holding',10,'auto'],dpi:['Defensive pass interference',15,'auto'],
+  opi:['Offensive pass interference',-10],roughPasser:['Roughing the passer',15,'auto'],
+  faceMask:['Facemask',15,'auto'],runKicker:['Running into the kicker',5],
+  roughKicker:['Roughing the kicker',15,'auto']
+};
+function copyDown(g){
+  const b={...g,score:g.score.slice(),timeouts:g.timeouts.slice(),stats:g.stats.map(x=>({...x})),
+    reads:g.reads.map(x=>({...x})),ot:g.ot&&{...g.ot},log:[]};
+  delete b.ruling;
+  return b;
+}
+function enforcement(e,code){
+  if(!Object.hasOwn(rules,code)||e.phase!=='scrimmage'||!['run','pass','fg','punt'].includes(e.kind)||e.outcome==='clock')return null;
+  const [name,n,mode]=rules[code],pre=mode==='pre',def=n>0;
+  if(pre!== (e.outcome==='noPlay')||pre&&e.untimed)return null;
+  const kick=e.kind==='fg'||e.kind==='punt',pass=e.kind==='pass',throwMade=pass&&e.outcome!=='sack';
+  const hit=code==='roughKicker'||code==='runKicker';
+  if(!pre&&kick!==hit)return null;
+  if(hit&&(e.headline==='Blocked punt'||e.headline==='Kick blocked'||e.outcome==='good'&&code==='roughKicker'))return null;
+  if(['opi','dpi'].includes(code)&&(!throwMade||e.air<=0||['bubble','screen'].includes(e.offId)))return null;
+  if(code==='defHold'&&!pass||code==='roughPasser'&&(!throwMade||e.outcome==='fumble'||e.spot+e.yards===100&&e.outcome==='complete'))return null;
+  if(code==='faceMask'&&(!['run','complete'].includes(e.outcome)||e.yards<0||e.spot+e.yards>=100))return null;
+  // Holds modeled at the line. Contact after a retained gain adds to it.
+  const kept=code==='faceMask'||code==='roughPasser'&&e.outcome==='complete'&&e.yards>0;
+  const base=e.spot+(kept?e.yards:0);
+  let spot=code==='dpi'||code==='opi'?Math.min(99,e.spot+e.air):code==='faceMask'?base:
+      code==='roughPasser'||hit?Math.max(1,e.spot-(hit?7:4)):e.spot;
+  let yards=Math.min(Math.abs(n),Math.floor((def?100-base:base)/2));
+  if(code==='dpi'&&base<98)yards=Math.min(15,e.air,98-base);
+  if(!yards)return null; // no sub-yard spots on this field
+  const end=base+(def?yards:-yards),first=mode==='auto'||end>=e.spot+e.toGo;
+  return {code,name,team:def?1-e.poss:e.poss,pre,spot,end,yards,first,kept};
+}
+function beforeSnap(g,e,tempo){
+  // No play-clock pressure on the person browsing the playbook. Avoid
+  // dead-ball fouls requiring a coach's ten-second runoff election.
+  if(e.untimed||g.running&&end(g)&&g.clock<=120)return null;
+  const fast=(g.poss?cpuTempo(g):tempo)==='hurry';
+  const roll=rand(g);
+  if(roll<.008)return 'unabated';
+  if(roll<(fast?.038:.024))return 'falseStart';
+  if(!g.running&&roll<(fast?.04:.029))return 'delay';
+  return null;
+}
+function liveCall(g,e,tempo){
+  const {kind,adjust,defId:d}=e, blitz=['crash','fire','overload','man'].includes(d);
+  let r=rand(g);
+  if(kind==='fg'||kind==='punt'){
+    if(!['sellout','block'].includes(d))return null;
+    r/=d==='sellout'?2.5:1;
+    return r<.013?'roughKicker':r<.038?'runKicker':null;
+  }
+  const fast=(e.poss?cpuTempo(g):tempo)==='hurry';
+  const o=adjust==='protect'?.65:adjust==='attack'?1.38:1;
+  const press=['man','press','bracket'].includes(d);
+  const chance=p=>(r-=p)<0;
+  if(chance(blitz?.023:.012))return 'offside';
+  if(chance((blitz?.045:.033)*o))return 'hold';
+  if(chance(fast?.01:.004))return 'illegalShift';
+  if(chance((['sweep','option','wheel','boot','toss'].includes(e.offId)?.014:.004)*o))return 'illegalMotion';
+  if(chance(adjust==='strip'?.036:adjust==='wrap'?.002:.009))return 'faceMask';
+  if(kind!=='pass')return null;
+  if(chance(press?.023:.01))return 'defHold';
+  if(chance(blitz?.021:.009))return 'roughPasser';
+  if(chance((press?.042:.022)*(e.air>=15?1.4:1)))return 'dpi';
+  if(chance(.009*o))return 'opi';
+  return null;
+}
+function acceptFlag(b,g,e,f){
+  const a=copyDown(b), stat=a.stats[e.poss];
+  a.seed=g.seed;a.clock=g.clock;a.running=false;
+  if(!f.pre)a.reads=g.reads;
+  if(f.kept){
+    // Even a short fourth-down gain survives a tackler's personal foul.
+    // Rebuild the series from the old possession, never the turnover spot.
+    a.stats=g.stats.map(x=>({...x}));
+    if(e.yards<e.toGo){a.stats[e.poss].first++;if(e.down===3)a.stats[e.poss].third++}
+  }else if(f.first)stat.first++;
+  if(f.first)resetDowns(a,f.end);
+  else {a.spot=f.end;a.toGo=e.spot+e.toGo-f.end}
+  if(!a.ot&&!a.clock&&end(a)&&!f.pre)a.untimed=true;
+  return a;
+}
+function preferPenalty(a,d,e,f){
+  if(f.pre)return true;
+  const coach=1-f.team;
+  // Compare points, possession, then field position and the downs remaining.
+  if(d.score[coach]!==a.score[coach]||d.score[f.team]!==a.score[f.team])return trail(a,coach)<trail(d,coach);
+  if(a.untimed)return coach===e.poss&&(e.q===2||trail(a,coach)>=0);
+  if(f.kept)return true;
+  if(d.ot&&(d.ot.turn!==a.ot.turn||d.q!==a.q||d.phase==='final'))return coach===e.poss;
+  if(d.poss!==a.poss){
+    if(e.kind==='punt'&&!f.first&&e.down===4)return false;
+    return coach===a.poss;
+  }
+  if(f.first&&d.down!==1)return true;
+  if(coach!==e.poss&&d.down===1&&e.yards>=e.toGo)return true;
+  if(d.down===1&&a.down!==1)return coach!==e.poss;
+  const value=x=>x.spot-(x.down-1)*3-Math.max(0,x.toGo-10)*.25;
+  return coach===e.poss?value(a)>value(d):value(a)<value(d);
+}
+function adjudicate(g,e,b,f,decision){
+  const a=acceptFlag(b,g,e,f),best=preferPenalty(a,g,e,f);
+  const accepted=f.pre||decision==='accept'||decision!=='decline'&&best;
+  const team=g.teams[f.team].abbr;
+  e.flag=Object.freeze({...f,accepted,result:e.headline});
+  if(accepted){
+    Object.assign(g,a,{log:g.log});
+    e.td=false;e.safety=false;
+    const wiped=f.pre?'No snap':f.kept?(e.yards?e.yards+'-yard gain stands':'Run stands'):
+      e.flag.result.startsWith('Touchdown')||e.flag.result.startsWith('Return TD')?'Touchdown erased':
+      e.outcome==='interception'?'Interception erased':e.outcome==='fumble'?'Fumble erased':
+      e.flag.result==='Turnover on downs'?'Drive stays alive':e.flag.result.startsWith('Safety')?'Safety erased':
+      e.kind==='punt'?'Punt erased':e.kind==='fg'?'Kick erased':e.outcome==='sack'?'Sack erased':
+      e.yards>0?e.yards+'-yard gain erased':'Play nullified';
+    const ruling=f.first?'First down':'Repeat '+['','1st','2nd','3rd','4th'][e.down]+' down';
+    e.headline=f.name+' • '+team;
+    const half=f.yards<Math.abs(rules[f.code][1])&&(f.code!=='dpi'||e.spot===98);
+    e.text=wiped+'. '+f.yards+' yd accepted'+(half?' (half the distance)':'')+'. '+ruling+'.'+(g.untimed?' Untimed down.':'');
+  }else e.text+=' '+f.name+' on '+team+' declined.';
+  return prepare(g,e);
+}
+function preview(g,id,tempo='normal',adjust='base'){
+  const accept=copyDown(g),event=step(accept,id,tempo,adjust,'accept');
+  if(!event?.flag||event.flag.team!==1||event.flag.pre)return null;
+  const decline=copyDown(g),raw=step(decline,id,tempo,adjust,'decline');
+  const auto=step(copyDown(g),id,tempo,adjust);
+  return {event:raw,accept,decline,recommend:auto.flag.accepted};
+}
+function step(g,id,tempo='normal',adjust='base',decision='auto') {
+  if(g.ruling)return null;
   if (!calls(g).some(c=>c.id===id)||!tactics(g,id).includes(adjust)) return null;
   const {phase,poss,spot,down,toGo,q,clock}=g;
   const cpu=chooseCPU(g);
@@ -646,17 +782,30 @@ function step(g,id,tempo='normal',adjust='base') {
   else if (kind==='kick'||kind==='clock') kind=offId;
   const e={phase,poss,spot,down,toGo,q,clock,kind,offId,defId,offense:book[offId].label,defense:book[defId].label,yards:0,returnYards:0,air:0,td:false,safety:false,recovered:false};
   tick(g,kind==='spike'?0:runoff(g,tempo));
-  if (!g.ot && !g.clock && phase==='scrimmage') {
+  if(g.untimed){e.untimed=true;delete g.untimed}
+  if (!e.untimed && !g.ot && !g.clock && phase==='scrimmage') {
     e.kind='kneel';e.outcome='clock';e.headline='Time expires';e.text='The clock runs out before the snap.';
     return prepare(g,e);
   }
   if(adjust!=='base')e.adjust=adjust;
+  const b=phase==='scrimmage'&&['run','pass','fg','punt'].includes(kind)?copyDown(g):null;
+  const dead=b&&beforeSnap(g,e,tempo);
+  if(dead){
+    const f=enforcement({...e,outcome:'noPlay'},dead);
+    if(f){
+      e.outcome='noPlay';e.headline='No play';
+      if(kind==='fg')e.distance=117-spot;
+      return adjudicate(g,e,b,f,'accept');
+    }
+  }
   remember(g,id);
   if(kind==='kickoff'||kind==='punt') kickReturn(g,e);
   else if (kind==='fg'||kind==='pat') placeKick(g,e);
   else if (phase==='try') conversion(g,e);
   else scrimmage(g,e);
+  const live=b&&liveCall(g,e,tempo),flag=live&&enforcement(e,live);
+  if(flag)return adjudicate(g,e,b,flag,flag.team===1?decision:'auto');
   return prepare(g,e);
 }
-root.FB=Object.freeze({create,calls,suggest,timeout,step,runoff,fgChance,tactics,play});
+root.FB=Object.freeze({create,calls,suggest,timeout,step,preview,enforcement,runoff,fgChance,tactics,play});
 })(globalThis);

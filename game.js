@@ -51,6 +51,14 @@ function sfx(which){
  if(!pref().sound)return;
  try{
  ctx??=new (window.AudioContext||window.webkitAudioContext)();if(ctx.state==='suspended')ctx.resume();
+ if(which==='whistle'){
+   const tone=ctx.createOscillator(),env=ctx.createGain(),now=ctx.currentTime;
+   tone.frequency.setValueAtTime(2180,now);tone.frequency.linearRampToValueAtTime(2590,now+.06);
+   tone.frequency.linearRampToValueAtTime(2310,now+.23);
+   env.gain.setValueAtTime(.001,now);env.gain.linearRampToValueAtTime(.034,now+.02);
+   env.gain.exponentialRampToValueAtTime(.001,now+.25);
+   tone.connect(env);env.connect(ctx.destination);tone.start();tone.stop(now+.27);return
+ }
  const t=ctx.currentTime,d=which==='cheer'?1.3:which==='tackle'?.24:.07;
  const amp=ctx.createGain(),f=ctx.createBiquadFilter();f.type='bandpass';f.frequency.value=which==='cheer'?990:which==='tackle'?180:560;
  const b=ctx.createBuffer(1,Math.floor(ctx.sampleRate*d),ctx.sampleRate),a=b.getChannelData(0);
@@ -77,7 +85,7 @@ function px(k,color='#009c58'){
  a.forEach((r,y)=>[...r].forEach((v,x)=>{if(pal[v])out+='<path fill="'+pal[v]+'" d="M'+x+' '+y+'h1v1h-1z"/>'}));return out+'</svg>'
 }
 function dialog(title,body,style=''){
- modal.className=style;modal.innerHTML='<div class="mhead"><h2 id="modalTitle">'+title+'</h2>'+iconBtn('close','close','Close')+'</div><div class="mbody">'+body+'</div>';
+ modal.className=style;modal.innerHTML='<div class="mhead"><h2 id="modalTitle">'+title+'</h2>'+(style==='ruling'?'':iconBtn('close','close','Close'))+'</div><div class="mbody">'+body+'</div>';
  if(!modal.open)modal.showModal();modal.querySelector('.mbody').scrollTop=0
 }
 function close(){modal.close()}
@@ -102,7 +110,7 @@ function home(){
 
 function summary(d){return modes.map(m=>'<div class="line"><b>'+titles[m]+'</b><span>'+(d.slots[m]?details(d.slots[m]):'Empty')+'</span></div>').join('')}
 function saves(){
- dialog('Saved games',summary(data)+'<p>One slot per mode. Progress saves after every snap in this browser. Clearing site data or changing browser, phone or home-screen app can leave your saves behind.</p><p>Save a backup file before switching devices, then restore that file on the new device.</p><div class="row buttons">'+btn('export','Save backup','gold')+btn('import','Restore file','plate')+'</div>'+muted((storageIssue||'Autosave is on.')+' · Herd Sideline 1.1.0'))
+ dialog('Saved games',summary(data)+'<p>One slot per mode. Progress saves after every snap in this browser. Clearing site data or changing browser, phone or home-screen app can leave your saves behind.</p><p>Save a backup file before switching devices, then restore that file on the new device.</p><div class="row buttons">'+btn('export','Save backup','gold')+btn('import','Restore file','plate')+'</div>'+muted((storageIssue||'Autosave is on.')+' · Herd Sideline 1.2.0'))
 }
 const seg=(a,items,val,cls='')=>'<div class="seg '+cls+'">'+items.map(([x,t])=>btn(a+':'+x,t,''+(val===x?'sel':''),'aria-pressed="'+(val===x)+'"')).join('')+'</div>';
 const seq=(a,items,val)=>seg(a,items.map((x,i)=>[i,x]),val);
@@ -110,9 +118,11 @@ const difficulty=['More room for mistakes. Good for your first game.','Balanced 
 function settings(){
  dialog('Settings',cap('Play animation')+seq('speed',speeds,pref().speed)+muted('Instant skips the action. Replay still shows the last snap.')+
  cap('Suggested play')+seg('assist',[[1,'Show suggestion'],[0,'Hide']],+pref().assist)+
+ cap('Penalty decisions')+seg('flags',[[0,'Coach decides'],[1,'Automatic']],+!!pref().autoFlags)+
+ muted('Choose whether to accept live fouls by the other team.')+
  cap('Stadium effects')+seg('audio',[[1,'On'],[0,'Off']],+pref().sound)+
  (slot&&(!g||g.phase!=='final'||s)?cap('Difficulty · current save')+seq('tier',tiers,slot.difficulty)+muted(difficulty[slot.difficulty]):'')+
- '<div class="row buttons">'+btn('saves',ic('save')+'Saved games','plate')+btn('close','Done','gold')+'</div>'+muted('Herd Sideline 1.1.0 · Original, unofficial fan game. School names identify matchups. All ratings, players and schedules are fictional.'))
+ '<div class="row buttons">'+btn('saves',ic('save')+'Saved games','plate')+btn('close','Done','gold')+'</div>'+muted('Herd Sideline 1.2.0 · Original, unofficial fan game. School names identify matchups. All ratings, players and schedules are fictional.'))
 }
 function guide(){
  let sections=[
@@ -121,7 +131,8 @@ function guide(){
  '<h3>Fourth down</h3><p>Open <b>Kicks</b> when available. Check the field goal distance and estimated chance of scoring three. Punt from deep in your own territory. Choose <b>Coffin punt</b> near midfield to pin them close to their goal or <b>Hang punt</b> for extra coverage time.</p><p>On fourth down you can also run or pass for the first down. With a short distance to go, try <b>Fake punt run</b> or <b>Fake FG pass</b> when that kick is available. Fall short and they get the ball. The computer can fake a kick too. On defense, <b>Safe return</b> watches for a fake punt and <b>Safe rush</b> guards a fake field goal. An All-out block leaves you exposed.</p><h3>Kickoffs and returns</h3><p>Kick deep for field position. Sky kick limits returns, Corner kick aims for the sideline and Squib kick can burn time. Try an onside kick when you need the ball back. Use <b>Hands team</b> if you expect one.</p><p>Set return looks for open space. Middle return takes the direct lane, Wall return seals a sideline and Reverse return risks lost yards for a breakaway.</p><h3>After a touchdown</h3><p>Kick for one or try for two. Choose Power inside, Option outside, Fade to the corner or Bootleg to the tight end. Your opponent can also go for two, so choose a defense that fits the matchup.</p><h3>Clock and overtime</h3><p>Choose Hurry to conserve time or Drain to protect a lead. When the clock is running, a timeout cancels the time shown before the snap. Each half starts with three timeouts per side. Hurry, Normal and Drain use 2, 11 and 24 seconds before the snap when the clock is running. A spike stops the clock at the cost of a down. Kneel to finish with the lead.</p><p>Tied after four? Each side starts at the 25. In the second overtime, touchdowns require a two-point try. From the third, trade two-point attempts.</p>',
  '<h3>Three separate saves</h3><p><b>Quick Play</b> is one matchup. <b>Season</b> runs through a 12-game schedule and any postseason games. <b>Dynasty</b> keeps going. Pick a recruiting plan each winter and track your record in History.</p><h3>Conference race</h3><p>Pick your league, then keep or edit the schedule. Play at least six conference games to qualify for the top-two title game. Standings use league winning percentage, then league wins, overall wins and scoring margin.</p><p>Six wins earn a bowl. A league champion with 10 wins, or any team with 11 regular-season wins, can reach the four-team playoff. These are simplified game rules.</p><h3>Keep your progress</h3><p>Go home at any time and select your mode to resume. In Settings, change speed, sound, suggestions or difficulty. Rookie favors Marshall. Starter gives you a close game against a similar team. All-Star and Legend reward variety as opponents get better at reading your tendencies. Use Saved games to transfer or back up all three slots. Saves stay on this device and browser.</p>'
  ];
- dialog('Coach’s guide',seq('guideTab',['Basics','Playbook','Kicks & time','Modes'],guideTab)+sections[guideTab]+btn(guideTab===3?'close':'guideTab:'+(guideTab+1),guideTab===3?'Got it':'Next chapter '+ic('next'),'gold wide'))
+ sections.push('<h3>When the flag flies</h3><p>Watch the white hat signal the foul. If your opponent fouls during a play, compare both outcomes. <b>Accept</b> enforces the penalty. <b>Decline</b> keeps the play, including scores and takeaways. The gold badge marks the suggested choice. The other sideline decides on your fouls.</p><p><b>Settings → Penalty decisions</b> lets your coordinator handle the calls. Sim always does this. Your choice is saved if you leave mid-decision. View the referee’s report under <b>Stats → Flags</b>.</p><h3>Before the snap</h3><p>False start and delay of game cost five yards. Offside with contact gives the offense five. The whistle kills the play and the crew enforces the foul automatically. Delay is a simulated huddle mistake. Take as long as you like to pick a play.</p><h3>During the play</h3><p><b>5 yards</b> · Offside, illegal shift, illegal motion or running into the kicker. Repeat the down unless the ball reaches the line to gain.</p><p><b>10 yards</b> · Offensive holding at the line or offensive pass interference. Defensive holding gives 10 and a first down.</p><p><b>Pass interference on defense</b> · First down at the foul, up to 15 yards, with special placement near the goal line.</p><p><b>15 yards and a first down</b> · Roughing the passer or kicker, or pulling the facemask. A retained gain can count before the extra yards.</p><h3>Coach for discipline</h3><p>Hurry risks mistakes. Protect reduces blocking and motion fouls. Tight man coverage risks contact. Wrap up reduces facemasks. All-out blocks put the kicker at risk.</p><p>Most penalties shorten to half the distance near the goal. Yardage uses whole yards. An accepted live foul at 0:00 in the second or fourth quarter gives an untimed down.</p><p>This condensed rule set covers one flag per scrimmage down, including punts and field goals. Kickoffs, tries, spikes and kneels stay flag-free. No replay challenges, ejections or ten-second runoffs.</p>');
+ dialog('Coach’s guide',seq('guideTab',['Basics','Playbook','Kicks & time','Modes','Flags'],guideTab)+sections[guideTab]+btn(guideTab===4?'close':'guideTab:'+(guideTab+1),guideTab===4?'Got it':'Next chapter '+ic('next'),'gold wide'))
 }
 function choose(m){
  const v=data.slots[m];
@@ -306,7 +317,7 @@ function navMenu(m,action){
 }
 function readOpponent(){
  const defending=Boolean(g.poss),opp=g.teams[1].abbr;
- const recent=g.log.filter(e=>e.poss===g.poss&&e.phase==='scrimmage'&&['run','pass'].includes(e.kind)&&defGroup.has(e.defId)).slice(-8);
+ const recent=g.log.filter(e=>e.poss===g.poss&&e.phase==='scrimmage'&&!e.flag?.pre&&['run','pass'].includes(e.kind)&&defGroup.has(e.defId)).slice(-8);
  if(!recent.length)return '<div class="oppscout">'+cap(opp+' tendencies')+'<p>No '+(defending?'offensive':'defensive')+' snaps to scout yet. Check back after their first play.</p></div>';
  const names=defending?['Run','Pass']:['Front','Blitz','Man','Zone'];
  const pattern=recent.map(e=>defending?e.kind==='run'?'Run':'Pass':defGroup.get(e.defId));
@@ -342,7 +353,7 @@ function book(){
  (suggest?btn('call:'+pick.id,ic('star')+'<span><b>'+pick.label+'</b><small>'+pick.hint+'</small></span>'+ic('play'),'suggest'):'')+
  navMenu(m,'filter')+
  '<div class="calls">'+sub[1].map(choice).join('')+'</div>'+
- (g.phase==='scrimmage'&&!g.ot?'<div class="timing">'+(g.poss?'':seg('tempo',[['hurry','Hurry'],['normal','Normal'],['chew','Drain']],tempo))+'<div class="clockrow">'+btn('timeout','Timeout · '+g.timeouts[0],'tiny',!extra||!g.timeouts[0]?'disabled':'')+'<span class="'+(extra>=g.clock?'danger':'')+'">'+(extra?extra>=g.clock?'Clock will expire':extra+'s before snap':'Clock stopped')+'</span></div></div>':'')
+ (g.untimed?'<div class="freeDown">Untimed down · The period is extended</div>':g.phase==='scrimmage'&&!g.ot?'<div class="timing">'+(g.poss?'':seg('tempo',[['hurry','Hurry'],['normal','Normal'],['chew','Drain']],tempo))+'<div class="clockrow">'+btn('timeout','Timeout · '+g.timeouts[0],'tiny',!extra||!g.timeouts[0]?'disabled':'')+'<span class="'+(extra>=g.clock?'danger':'')+'">'+(extra?extra>=g.clock?'Clock will expire':extra+'s before snap':'Clock stopped')+'</span></div></div>':'')
 }
 function linescore(){
  let previous=[0,0],qs=[[],[]];
@@ -355,7 +366,7 @@ function linescore(){
 }
 function lastEvent(e){
  if(!e)return '<b>Welcome, Coach</b><span>Choose a play. Tap Plays for help with each call.</span>';
- return '<b>'+e.headline+'</b><span>'+e.text+'</span>'
+ return (e.flag?'<b class="flagCall">':'<b>')+e.headline+'</b><span>'+e.text+'</span>'
 }
 function game(scroll=true){
  stop();if(g.phase==='final')return finalScore();
@@ -367,37 +378,101 @@ function game(scroll=true){
  '<div class="result" aria-live="polite">'+lastEvent(e)+'</div>'+
  '<div class="controls">'+btn('replay',ic('replay')+'Replay','tiny',e?'':'disabled')+btn('cycle',ic('clock')+speeds[pref().speed],'tiny')+btn('stats',ic('stats')+'Stats','tiny')+btn('sim',ic('skip')+'Sim','tiny')+'</div>'+
  '</div><div class="playbook">'+book()+'</div></div>';
- setView('game',html,scroll);Field.draw($('pitch'),g)
+ setView('game',html,scroll);Field.draw($('pitch'),g);if(g.ruling)rulingPanel()
 }
 function stop(){if(anim)cancelAnimationFrame(anim);anim=0}
-function advance(id){
- const e=FB.step(g,id,tempo,FB.tactics(g,id).includes(adjustment)?adjustment:'base');if(!e)return;
+function advance(id,choice='auto',pace=tempo,adj=adjustment){
+ const e=FB.step(g,id,pace,FB.tactics(g,id).includes(adj)?adj:'base',choice);if(!e)return;
  if(g.phase==='final'&&s)League.record(s,g.score);
  if(e.poss!==g.poss||e.q!==g.q)tempo='normal';
  resetPlan();save(true);return e
 }
+const foulTip={
+ falseStart:'An offensive player jumped before the snap.',
+ delay:'The offense ran out of play clock in the huddle.',
+ unabated:'A defender crossed early and made contact.',
+ offside:'A defender was across the line at the snap.',
+ hold:'A blocker grabbed a defender at the line.',
+ illegalShift:'The offense never reset for a full second.',
+ illegalMotion:'A player moved toward the line at the snap.',
+ defHold:'A defender held a receiver on the route.',
+ dpi:'Early contact took away a chance to catch the ball.',
+ opi:'A receiver pushed off to get open.',
+ roughPasser:'A late hit on the quarterback after the throw.',
+ faceMask:'A defender pulled the runner’s facemask.',
+ runKicker:'Contact knocked the kicker off balance.',
+ roughKicker:'A dangerous hit on the unprotected kicker.'
+};
+function rulingPanel(){
+ const r=g.ruling;
+ const {event:e,accept:a,decline:d,recommend}=FB.preview(g,r.id,r.tempo,r.adjust),f=e.flag;
+ const next=b=>{
+   const score=b.score.join('–');
+   if(b.phase==='final')return 'Final · MU '+score+' '+g.teams[1].abbr;
+   const state=b.teams[b.poss].abbr+' · '+down(b)+(b.phase==='scrimmage'?' at '+side(b):'');
+   const context=b.untimed?'Untimed down':b.q!==e.q?quarter(b):b.q<=4?time(b):'';
+   return state+'<small>'+[context,'MU '+score+' '+g.teams[1].abbr].filter(Boolean).join(' · ')+'</small>';
+ };
+ const choice=(yes,b)=>btn('rule:'+(yes?'accept':'decline'),
+   '<b>'+(yes?'Accept · '+f.yards+' yd':'Decline · Keep play')+'</b>'+
+   (recommend===yes?'<em>Suggested</em>':'')+'<span>'+next(b)+'</span>',
+   'rulingOption'+(recommend===yes?' pick':''));
+ const explanation=e.td||e.safety||e.outcome==='good'?'Declining keeps the points on the board.':
+   f.kept?'Accept to add the penalty to the gain.':
+   ['interception','fumble'].includes(e.outcome)?'Accept to erase the turnover.':
+   f.code==='dpi'?'Accept for a first down at the foul, up to 15 yards.':
+   f.first?'Accept for a first down.':'Accept to move the ball and repeat the down.';
+ dialog('Flag on the play','<div class="foulHeader">'+cap('On '+g.teams[1].abbr+' · '+(e.poss?'Offense':'Defense'))+
+   '<h3>'+f.name+'</h3><p>'+foulTip[f.code]+'</p></div>'+
+   '<div class="rawPlay"><b>Play result · '+e.headline+'</b><p>'+explanation+'</p></div>'+
+   choice(true,a)+choice(false,d)+muted('No rush. The clock is stopped while you decide.'),'ruling')
+}
+function resolveFlag(choice){
+ if(!g.ruling||!['accept','decline'].includes(choice))return;
+ const r=g.ruling;delete g.ruling;
+ const e=advance(r.id,choice,r.tempo,r.adjust);
+ if(!e){g.ruling=r;return}
+ close();game(false);
+ if(e.td||e.outcome==='good'&&!e.flag.accepted)sfx('cheer')
+}
 function act(id,confirmed=false){
+ if(g.ruling)return rulingPanel();
  const delay=FB.runoff(g,tempo);
  if(!confirmed&&id!=='spike'&&delay>0&&delay>=g.clock)return ask('Let the clock expire?',muted('This pace will use the rest of the period before the snap. Cancel to change tempo or use a timeout if available.'),'Run it out',()=>act(id,true));
+ const adjust=FB.tactics(g,id).includes(adjustment)?adjustment:'base';
+ const review=!pref().autoFlags&&FB.preview(g,id,tempo,adjust);
+ if(review){
+   // Save the call with the original seed. No score or record changes until
+   // the coach rules. A page reload reopens precisely the same two choices.
+   g.ruling={id,tempo,adjust};save(true);animate(review.event,false);return
+ }
  const e=advance(id);if(e)animate(e,false)
 }
 function animate(e,replay){
- const duration=(replay&&pref().speed===0?rates[2]:rates[pref().speed])*(Math.abs(e.yards)>30?1.22:1);
+ const duration=(replay&&pref().speed===0?rates[2]:rates[pref().speed])*(e.flag?.pre ? .45 : Math.abs(e.yards)>30?1.22:1);
  if(slim())window.scrollTo(0,0);
  if(!duration||e.outcome==='clock')return finishPlay(replay);
  const pitch=$('pitch');$('live').innerHTML=btn('skip',(replay?'Replay':'Live')+' · Skip '+ic('skip'),'tiny');
  root.classList.add('animating');root.querySelectorAll('button:not([data-do="skip"])').forEach(el=>el.disabled=true);
  const result=root.querySelector('.result');if(result)result.innerHTML='<b>'+e.offense+'</b><span>vs '+e.defense+adjName(e)+'</span>';
- let start;
+ let start,thrown=false;
+ const hold=e.flag?950:e.td||['incomplete','good','miss'].includes(e.outcome)?460:250;
  const frame=now=>{
   if(start===undefined)start=now;
-  const t=Math.min(1,(now-start)/duration);Field.draw(pitch,g,e,t);
-  if(t<1)anim=requestAnimationFrame(frame);else finishPlay(replay)
+  const elapsed=now-start,t=Math.min(1,elapsed/duration);
+  Field.draw(pitch,g,e,t,Math.max(0,Math.min(1,(elapsed-duration)/hold)));
+  if(e.flag&&t>=(e.flag.pre?.22:.74)&&!thrown){
+    thrown=true;
+    if(result)result.innerHTML='<b class="flagCall">Flag on the play</b><span>The referee is signaling the call.</span>';
+  }
+  if(elapsed<duration+hold)anim=requestAnimationFrame(frame);else finishPlay(replay)
  };
  anim=requestAnimationFrame(frame)
 }
 function finishPlay(replay=false){
- stop();let e=g.log.at(-1);if(!replay)sfx(e.td||e.outcome==='good'?'cheer':'tackle');
+ stop();
+ if(g.ruling){sfx('whistle');rulingPanel();return}
+ let e=g.log.at(-1);if(!replay)sfx(e.flag?'whistle':e.td||e.outcome==='good'?'cheer':'tackle');
  game(false)
 }
 function simulate(full){
@@ -406,7 +481,7 @@ function simulate(full){
    if(g.running&&g.q===4&&g.clock<=25&&g.score[0]<=g.score[1]&&g.timeouts[0])FB.timeout(g);
    tempo=(g.q===2||g.q===4)&&g.clock<45?'hurry':'normal';
    const e=FB.step(g,FB.suggest(g),tempo);
-   if(!e||!full&&(g.poss!==who||e.td||e.safety||e.kind==='fg'||e.kind==='punt'||g.phase==='kickoff'))break
+   if(!e||!full&&(g.poss!==who||e.td||e.safety||!e.flag?.accepted&&(e.kind==='fg'||e.kind==='punt')||g.phase==='kickoff'))break
  }
  if(g.phase==='final'&&s)League.record(s,g.score);
  tempo=g.poss===who?prev:'normal';resetPlan();save(true);game();toast(n+' plays simulated')
@@ -419,6 +494,11 @@ function drives(){
      d={poss:e.poss,q:e.q,plays:[],start:e.spot,net:0,caption:'In progress'};series.push(d)
    }
    d.q=e.q;
+   if(e.flag?.accepted){
+     const gain=e.flag.end-e.spot;
+     d.plays.push({spot:e.spot,gain,flag:true,noPlay:!e.flag.kept});d.net+=gain;
+     continue;
+   }
    if(e.outcome!=='clock'&&!['fg','punt'].includes(e.kind)){
      const gain=e.outcome==='interception'?0:e.yards;
      d.plays.push({spot:e.spot,gain});d.net+=gain
@@ -449,18 +529,37 @@ function driveView(){
   }
   return out+'<circle cx="'+pos(d.start)+'" cy="91" r="4" fill="white" stroke="#091628" stroke-width="1.5"/><circle cx="'+pos(d.start+d.net)+'" cy="'+(91-Math.max(0,n-1)*inc)+'" r="4.5" stroke="#091628" stroke-width="1.5" fill="#ffc520"/></svg>'
  };
- const title=d=>g.teams[d.poss].abbr+' · '+d.plays.length+(d.plays.length===1?' play':' plays')+' · '+d.net+' yd';
+ const title=d=>{
+   const n=d.plays.filter(x=>!x.noPlay).length;
+   return g.teams[d.poss].abbr+' · '+n+(n===1?' play':' plays')+' · '+d.net+' yd'
+ };
  return '<div class="drivehead"><b>'+title(shown)+'</b><strong>'+shown.caption+'</strong></div>'+diagram(shown)+
  '<small class="legend">White starts the drive. Gold marks the end. Red shows lost yards.</small>'+
  (all.length>1?'<details><summary>Earlier drives ('+(all.length-1)+')</summary>'+all.slice(0,-1).reverse().map(d=>'<div class="line"><b>'+title(d)+'</b><span>'+d.caption+'</span></div>').join('')+'</details>':'')
 }
 function statsTable(){
- const val=(x,k)=>Array.isArray(k)?x[k[0]]+'/'+x[k[1]]:x[k];
+ const val=(x,k)=>k==='flags'?flagLine(g.stats.indexOf(x)):Array.isArray(k)?x[k[0]]+'/'+x[k[1]]:x[k];
  return driveView()+linescore()+'<table><thead><tr><th>Team stats</th><th>MU</th><th>'+g.teams[1].abbr+'</th></tr></thead><tbody>'+
- [['Total yards','yards'],['Pass yards','pass'],['Rush yards','rush'],['Passes',['comp','att']],['Plays','plays'],['First downs','first'],['3rd downs',['third','thirdAtt']],['Turnovers','turnovers'],['Sacks made','sacks'],['Field goals',['fg','fgAtt']]].map(([label,k])=>'<tr><td>'+label+'</td>'+g.stats.map(x=>'<td>'+val(x,k)+'</td>').join('')+'</tr>').join('')+'</tbody></table>'
+ [['Total yards','yards'],['Pass yards','pass'],['Rush yards','rush'],['Passes',['comp','att']],['Plays','plays'],['First downs','first'],['3rd downs',['third','thirdAtt']],['Penalties / yards','flags'],['Turnovers','turnovers'],['Sacks made','sacks'],['Field goals',['fg','fgAtt']]].map(([label,k])=>'<tr><td>'+label+'</td>'+g.stats.map(x=>'<td>'+val(x,k)+'</td>').join('')+'</tr>').join('')+'</tbody></table>'
 }
-function stats(log=false){
- dialog('Game report',seq('report',['Box score','Play log'],+log)+(log?(g.log.length?g.log.slice().reverse().map(e=>'<article>'+cap(quarter(e)+' '+(e.q<=4?time(e):'')+' · '+g.teams[e.poss].abbr+' · '+e.score.join('–'))+'<b>'+e.offense+' vs '+e.defense+adjName(e)+'</b><p>'+e.headline+' · '+e.text+'</p></article>').join(''):muted('No plays yet.')):statsTable()))
+function flagLine(p){
+ const calls=g.log.filter(e=>e.flag?.accepted&&e.flag.team===p);
+ return calls.length+' / '+calls.reduce((n,e)=>n+e.flag.yards,0)
+}
+function flagBook(){
+ const events=g.log.filter(e=>e.flag).reverse();
+ const summary='<div class="foulTotals">'+g.teams.map((team,p)=>'<b>'+team.abbr+'<span>'+flagLine(p)+'</span></b>').join('')+'</div>';
+ return summary+muted('Accepted penalties / yards. Declined flags don’t count toward either total.')+
+ (events.length?events.map(e=>{
+   const f=e.flag;
+   return '<article>'+cap(quarter(e)+(e.q<=4?' · '+time(e):'')+' · '+g.teams[f.team].abbr)+
+     '<b class="flagCall">'+f.name+'</b><p>'+foulTip[f.code]+'</p><p><b>'+
+     (f.accepted?'Ball at '+side({...e,teams:g.teams,spot:f.end}):'Declined')+'</b> · '+
+     (f.accepted?e.text:'Play stands · '+f.result)+'</p></article>'
+ }).join(''):muted('No flags yet.'))+btn('guideFlags','How penalties work','plate wide')
+}
+function stats(log=0){
+ dialog('Game report',seq('report',['Box score','Play log','Flags'],+log)+(log===2?flagBook():log?(g.log.length?g.log.slice().reverse().map(e=>'<article>'+cap(quarter(e)+' '+(e.q<=4?time(e):'')+' · '+g.teams[e.poss].abbr+' · '+e.score.join('–'))+'<b'+(e.flag?' class="flagCall"':'')+'>'+e.offense+' vs '+e.defense+adjName(e)+'</b><p>'+e.headline+' · '+e.text+'</p></article>').join(''):muted('No plays yet.')):statsTable()))
 }
 function finalScore(){
  const win=g.score[0]>g.score[1],e=g.log.at(-1);
@@ -528,16 +627,39 @@ document.addEventListener('click',ev=>{
   case 'tempo':tempo=x;game(false);break;
   case 'timeout':if(FB.timeout(g)){save(true);game(false);toast('Marshall timeout. Clock stopped.')};break;
   case 'stats':stats();break;
-  case 'report':stats(!!+x);break;
+  case 'report':stats(+x);break;
+  case 'guideFlags':guideTab=4;guide();break;
+  case 'flags':pref().autoFlags=!!+x;save();settings();break;
+  case 'rule':resolveFlag(x);break;
   case 'plays':openBook();break;
-  case 'sim':dialog('Simulate',muted('Your coordinator will call the plays. Results count and save immediately.')+btn('drive','Next possession change','plate wide')+btn('simend','Finish this game','gold wide'));break;
+  case 'sim':dialog('Simulate',muted('Your coordinator will call the plays and decide on penalties. Results count and save immediately.')+btn('drive','Next possession change','plate wide')+btn('simend','Finish this game','gold wide'));break;
   case 'drive':close();simulate(false);break;
   case 'simweek':case 'simend':ask('Simulate to the final?',muted('All remaining plays will use the suggested calls. The final score will count.'),'Simulate',()=>{if(a==='simweek')kickOff();simulate(true)});break;
   case 'rematch':newGame(g.teams[1],g.home);break
  }
 });
+modal.addEventListener('cancel',ev=>{if(modal.className==='ruling'&&g?.ruling)ev.preventDefault()});
 modal.addEventListener('close',()=>{if(page==='setup')setupView(false)});
 window.addEventListener('orientationchange',()=>{if(page==='game'&&!anim&&!modal.open)requestAnimationFrame(()=>{if(page==='game'&&!anim)game(false)})});
+// Recheck the public shell only at safe points. Never interrupt an active
+// game, a pending call, a restore or a save that failed to reach storage.
+let lastCheck=0;
+async function checkRelease(){
+ if(typeof fetch!=='function'||page!=='home'||modal.open||storageIssue||document.hidden||Date.now()-lastCheck<120000)return;
+ lastCheck=Date.now();
+ try{
+   const response=await fetch('./index.html?check='+lastCheck,{cache:'no-store'});
+   if(!response.ok)return;
+   const parts=(await response.text()).match(/<meta name="version" content="(\d+)\.(\d+)\.(\d+)">/);
+   if(!parts||Number(parts[1])*1000000+Number(parts[2])*1000+Number(parts[3])<=1002000)return;
+   if(page==='home'&&!modal.open&&!storageIssue&&localStorage.getItem(key)===raw){
+     const url=new URL(location.href);url.searchParams.set('v',parts.slice(1).join('.'));
+     if(url.href!==location.href)location.replace(url.href)
+   }
+ }catch{}
+}
+document.addEventListener('visibilitychange',checkRelease);
+window.addEventListener('pageshow',checkRelease);
 load();home();
 })();
 
