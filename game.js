@@ -102,7 +102,7 @@ function home(){
 
 function summary(d){return modes.map(m=>'<div class="line"><b>'+titles[m]+'</b><span>'+(d.slots[m]?details(d.slots[m]):'Empty')+'</span></div>').join('')}
 function saves(){
- dialog('Saved games',summary(data)+'<p>One slot per mode. Progress saves after every snap in this browser. Clearing site data or changing browser, phone or home-screen app can leave your saves behind.</p><p>Save a backup file before switching devices, then restore that file on the new device.</p><div class="row buttons">'+btn('export','Save backup','gold')+btn('import','Restore file','plate')+'</div>'+muted((storageIssue||'Autosave is on.')+' · Herd Sideline 1.0.0'))
+ dialog('Saved games',summary(data)+'<p>One slot per mode. Progress saves after every snap in this browser. Clearing site data or changing browser, phone or home-screen app can leave your saves behind.</p><p>Save a backup file before switching devices, then restore that file on the new device.</p><div class="row buttons">'+btn('export','Save backup','gold')+btn('import','Restore file','plate')+'</div>'+muted((storageIssue||'Autosave is on.')+' · Herd Sideline 1.1.0'))
 }
 const seg=(a,items,val,cls='')=>'<div class="seg '+cls+'">'+items.map(([x,t])=>btn(a+':'+x,t,''+(val===x?'sel':''),'aria-pressed="'+(val===x)+'"')).join('')+'</div>';
 const seq=(a,items,val)=>seg(a,items.map((x,i)=>[i,x]),val);
@@ -112,13 +112,13 @@ function settings(){
  cap('Suggested play')+seg('assist',[[1,'Show suggestion'],[0,'Hide']],+pref().assist)+
  cap('Stadium effects')+seg('audio',[[1,'On'],[0,'Off']],+pref().sound)+
  (slot&&(!g||g.phase!=='final'||s)?cap('Difficulty · current save')+seq('tier',tiers,slot.difficulty)+muted(difficulty[slot.difficulty]):'')+
- '<div class="row buttons">'+btn('saves',ic('save')+'Saved games','plate')+btn('close','Done','gold')+'</div>'+muted('Herd Sideline 1.0.0 · Original, unofficial fan game. School names identify matchups. All ratings, players and schedules are fictional.'))
+ '<div class="row buttons">'+btn('saves',ic('save')+'Saved games','plate')+btn('close','Done','gold')+'</div>'+muted('Herd Sideline 1.1.0 · Original, unofficial fan game. School names identify matchups. All ratings, players and schedules are fictional.'))
 }
 function guide(){
  let sections=[
  '<h3>Take the headset</h3><ol><li>Start <b>Quick Play</b>. Pick West Virginia, Rookie and 2-minute quarters to learn against a rival.</li><li>Tap a play to run it. Look for the gold star if you want a suggestion. There’s no timer while you think.</li><li>Marshall moves <b>right</b> on offense. The arrow marks the ball carrier. The blue line is the snap. Reach the yellow line in four downs for another set of downs.</li><li>Watch the result, then call the next play. Tap the field to skip a play in motion. Use Replay to see it again. Tap the speed button next to Replay to cycle through Fast, Normal, Slow and Instant.</li></ol><h3>Win the game</h3><p>Touchdown 6, extra kick 1 or conversion 2, field goal 3, safety 2. Lead after four quarters to win. You also call the defense and special teams.</p>',
- '<h3>Read the situation</h3><p><b>3rd &amp; 4</b> means third down with four yards to go. Short yardage favors Inside zone. Use Jet sweep against a crowded middle. Quick slants and RB screens beat a rush. A Deep post can break a big play, but the quarterback needs time.</p><h3>Finding a call</h3><p>Tap Plays to see what each call does. On offense, Kicks includes punts and field goals when available. Clock has kneels and spikes. Use Sim for a possession or the rest of the game. Simulated results count.</p><h3>When they have the ball</h3><p>Balanced 4–3 is a safe start. Run blitz attacks the middle. Contain edge protects against sweeps. Man blitz pressures the quarterback at the cost of deep coverage. Cover 2 protects short routes and Cover 3 guards long ones.</p><p>Stats charts the latest drive, with earlier drives listed below. Switch to Play log to see both teams’ calls. The computer learns from yours. Avoid leaning on the same play.</p>',
- '<h3>Fourth down</h3><p>Punt to push them back or try a field goal in range. Check the estimated odds first. You can still run or pass, but falling short gives them the ball. After a touchdown, kick for one or run or pass for two.</p><h3>Kicking off</h3><p>Kick deep for field position. A sky kick limits returns. Try an onside kick if you need the ball back late. On the receiving side, Set return looks for open field. Hands team prepares for an onside kick.</p><h3>Clock and overtime</h3><p>Choose Hurry to conserve time or Drain to protect a lead. When the clock is running, a timeout cancels the time shown before the snap. Each half starts with three timeouts per side. Hurry, Normal and Drain use 2, 11 and 24 seconds before the snap when the clock is running. A spike stops the clock at the cost of a down. Kneel to finish with the lead.</p><p>Tied after four? Each side starts at the 25. In the second overtime, touchdowns require a two-point try. From the third, trade two-point attempts.</p>',
+ '<h3>Make the call</h3><p><b>3rd &amp; 4</b> means third down with four yards to go. Tap the gold suggestion to run it immediately, or browse the tabs. <b>Plays</b> explains the routes and tradeoffs. Tapping a play there also starts the snap.</p><h3>With the ball</h3><p><b>Run</b> inside with Power O for tough yards or outside with Jet sweep against a crowded middle. Try QB sneak when you need just one yard. On long downs, HB draw can catch a defense backing up.</p><p><b>Pass</b> short with Mesh against man coverage or RB screen against a blitz. Try Smash against two deep safeties. Four verts sends four receivers deep but needs time. Mix up your calls as the computer learns your habits.</p><h3>On defense</h3><p><b>Front</b> controls the run. Try Balanced 4-3 to start or QB spy against Read option. <b>Blitz</b> sends extra pressure but can leave a receiver open. <b>Man</b> assigns defenders to receivers. Press man disrupts quick throws. <b>Zone</b> guards areas. Cover 2 challenges short routes and Quarters protects deep.</p><h3>Read and adjust</h3><p>Tap <b>Adjust</b> to scout up to eight of their latest plays on that side of the ball. Six passes in eight snaps? Consider Nickel match. The counts show past calls, so check the current down and distance too.</p><p>Choose <b>Protect</b> to lower turnover risk or <b>Attack</b> to chase bigger gains. On defense, <b>Wrap up</b> limits big plays and <b>Strip ball</b> risks extra yards for a takeaway. The adjustment applies to one regular snap, even if you take the gold suggestion. It then resets. To cancel before the snap, tap the green button and pick Standard.</p><p><b>Stats</b> shows drives and the Play log with both calls and your adjustments. <b>Sim</b> hands a possession or the rest of the game to your coordinator. Results count.</p>',
+ '<h3>Fourth down</h3><p>Open <b>Kicks</b> when available. Check the field goal distance and estimated chance of scoring three. Punt from deep in your own territory. Choose <b>Coffin punt</b> near midfield to pin them close to their goal or <b>Hang punt</b> for extra coverage time.</p><p>On fourth down you can also run or pass for the first down. With a short distance to go, try <b>Fake punt run</b> or <b>Fake FG pass</b> when that kick is available. Fall short and they get the ball. The computer can fake a kick too. On defense, <b>Safe return</b> watches for a fake punt and <b>Safe rush</b> guards a fake field goal. An All-out block leaves you exposed.</p><h3>Kickoffs and returns</h3><p>Kick deep for field position. Sky kick limits returns, Corner kick aims for the sideline and Squib kick can burn time. Try an onside kick when you need the ball back. Use <b>Hands team</b> if you expect one.</p><p>Set return looks for open space. Middle return takes the direct lane, Wall return seals a sideline and Reverse return risks lost yards for a breakaway.</p><h3>After a touchdown</h3><p>Kick for one or try for two. Choose Power inside, Option outside, Fade to the corner or Bootleg to the tight end. Your opponent can also go for two, so choose a defense that fits the matchup.</p><h3>Clock and overtime</h3><p>Choose Hurry to conserve time or Drain to protect a lead. When the clock is running, a timeout cancels the time shown before the snap. Each half starts with three timeouts per side. Hurry, Normal and Drain use 2, 11 and 24 seconds before the snap when the clock is running. A spike stops the clock at the cost of a down. Kneel to finish with the lead.</p><p>Tied after four? Each side starts at the 25. In the second overtime, touchdowns require a two-point try. From the third, trade two-point attempts.</p>',
  '<h3>Three separate saves</h3><p><b>Quick Play</b> is one matchup. <b>Season</b> runs through a 12-game schedule and any postseason games. <b>Dynasty</b> keeps going. Pick a recruiting plan each winter and track your record in History.</p><h3>Conference race</h3><p>Pick your league, then keep or edit the schedule. Play at least six conference games to qualify for the top-two title game. Standings use league winning percentage, then league wins, overall wins and scoring margin.</p><p>Six wins earn a bowl. A league champion with 10 wins, or any team with 11 regular-season wins, can reach the four-team playoff. These are simplified game rules.</p><h3>Keep your progress</h3><p>Go home at any time and select your mode to resume. In Settings, change speed, sound, suggestions or difficulty. Rookie favors Marshall. Starter gives you a close game against a similar team. All-Star and Legend reward variety as opponents get better at reading your tendencies. Use Saved games to transfer or back up all three slots. Saves stay on this device and browser.</p>'
  ];
  dialog('Coach’s guide',seq('guideTab',['Basics','Playbook','Kicks & time','Modes'],guideTab)+sections[guideTab]+btn(guideTab===3?'close':'guideTab:'+(guideTab+1),guideTab===3?'Got it':'Next chapter '+ic('next'),'gold wide'))
@@ -162,10 +162,10 @@ function start(){
  else {s=null;newGame(byId(v.id),v.home)}
 }
 function newGame(t,h){
- g=slot.g=FB.create({teams:[s?s.team:MU,t],difficulty:slot.difficulty,minutes:slot.minutes,seed:seed(),home:h});save(true);tempo='normal';filter='';game()
+ g=slot.g=FB.create({teams:[s?s.team:MU,t],difficulty:slot.difficulty,minutes:slot.minutes,seed:seed(),home:h});save(true);tempo='normal';resetPlan();game()
 }
 function resume(m){
- mode=m;slot=data.slots[m];s=slot.s;g=slot.g;tempo='normal';filter='';tab='Next up';
+ mode=m;slot=data.slots[m];s=slot.s;g=slot.g;tempo='normal';resetPlan();tab='Next up';
  if(s&&(!g||g.phase==='final'))hub();else game()
 }
 function hub(scroll=true){
@@ -202,27 +202,146 @@ function score(){
  const team=(t,i)=>'<div class="team t'+i+'">'+px('helmet',t.color)+'<div class="teamid"><b>'+t.abbr+'</b><span class="dots" aria-label="'+g.timeouts[i]+' timeouts">'+[0,1,2].map(n=>'<i class="'+(n<g.timeouts[i]?'on':'')+'"></i>').join('')+'</span></div><strong>'+g.score[i]+'</strong></div>';
  return '<div class="score">'+team(g.teams[0],0)+'<div class="time"><b>'+quarter(g)+'</b>'+(g.phase==='final'||g.q>4?'':'<strong>'+time(g)+'</strong>')+'</div>'+team(g.teams[1],1)+'</div>'
 }
-const callsTitle=()=>g.phase==='kickoff'?g.poss?'Receive kick':'Kick off':g.phase==='try'?g.poss?g.intent==='pat'?'Block extra point':'Stop two points':'Point after':g.intent==='fg'?'Block field goal':g.intent==='punt'?'Return punt':g.poss?'Defense':'Offense';
+const callsTitle=()=>g.phase==='kickoff'?g.poss?'Receive kick':'Kick off':g.phase==='try'?g.poss?g.intent==='pat'?'PAT defense':'Stop two points':'Point after':g.intent==='fg'?'FG defense':g.intent==='punt'?'Punt defense':g.poss?'Defense':'Offense';
 const lines={dive:'M24 26V16L28 12V3',sweep:'M24 26H13L4 20V6',option:'M24 26L39 19L43 6M24 26L22 5',slants:'M4 20V13L18 3M32 20V13L46 3',flood:'M8 20V8L3 3M23 20L6 12M44 20V6H25',post:'M7 20V11L26 2M42 20V4',screen:'M24 26L39 23L44 14V6',pa:'M7 20L14 11H32L39 3M23 26L16 24',twoPass:'M34 20L45 6',twoRun:'M24 26V3',base:'M4 7L10 14M44 7L38 14M19 11V22M29 11V22',stack:'M13 5L23 24M35 5L27 24M24 5V17',edge:'M14 5L4 13L9 23M34 5L44 13L39 23',man:'M4 8L24 24M44 8L24 24M23 4V16',zone:'M4 14Q10 -3 22 14M26 14Q37 -3 45 14',deep:'M2 12Q8 -4 14 12M18 12Q24 -4 30 12M34 12Q40 -4 46 12',fg:'M13 3V12H35V3M24 12V25',pat:'M13 3V12H35V3M24 12V25',kneel:'M24 15V26H16',spike:'M24 15V26L20 22M24 26L28 22',onside:'M24 23L39 15L44 18',return:'M24 27L16 19L27 3',hands:'M10 10L16 20H32L38 10',block:'M8 6L24 24L40 6',safe:'M24 26V6'};
+// Miniature play cards use the same route and coverage colors on every screen.
+Object.assign(lines,{
+ power:'M23 27V20L32 13V3M17 20Q20 12 29 11',
+ counter:'M23 27L29 23L15 14V3',
+ draw:'M23 23V27L28 27L24 18V5',
+ sneak:'M24 23V10M20 14L24 9L28 14',
+ toss:'M23 26L7 23L3 17V5',
+ trap:'M25 27L18 16L23 4M34 20L18 13',
+ stretch:'M24 26L42 16L45 5',
+ mesh:'M6 20V12L36 8M42 20V10L12 16',
+ hitch:'M6 20V5L11 9M28 20L43 12',
+ seam:'M30 20L26 12V2M9 20V11L3 6',
+ verts:'M5 20V3M17 20L15 3M31 20L33 3M43 20V3',
+ wheel:'M23 26Q43 26 43 15V3M38 19L23 4',
+ corner:'M6 20V10L12 14M16 20V11L4 2',
+ boot:'M23 25Q37 28 41 18M30 20L27 11L43 6',
+ bubble:'M33 19Q35 28 44 24L45 16',
+ dig:'M41 20V9H15M30 20L26 3',
+ go:'M5 20L20 3M42 20L28 3M24 25V4',
+ spy:'M24 5V13M16 11Q24 20 32 11',
+ crash:'M5 12H43M13 12V20M24 12V20M35 12V20',
+ fire:'M8 7L14 24M40 7L34 24M16 11Q24 1 32 11',
+ press:'M5 14V22M14 14V22M34 14V22M43 14V22',
+ robber:'M5 8L12 19M43 8L36 19M24 4V12L17 15',
+ quarters:'M2 12Q7 -2 12 12M13 12Q18 -2 23 12M25 12Q30 -2 35 12M36 12Q41 -2 46 12',
+ prevent:'M2 6Q8 0 14 6M17 6Q24 0 31 6M34 6Q40 0 46 6M10 12H38',
+ nickel:'M4 5L7 16M43 6L41 16M14 13Q24 1 34 13',
+ bracket:'M3 8L10 19L20 7M34 7L42 17',
+ overload:'M4 7L9 20L21 25M11 4L16 19L23 22M19 8V15',
+ kick:'M24 26V3M20 7L24 3L28 7',
+ sky:'M7 25Q21 -9 37 15L37 10',
+ squib:'M6 24L14 16L20 19L31 11L35 14L43 8',
+ cornerKick:'M24 26Q34 8 45 3H39',
+ punt:'M24 27Q13 8 32 3L29 8',
+ coffin:'M23 27Q17 10 3 6L6 11',
+ hang:'M5 25Q22 -17 42 22L37 19',
+ fakeRun:'M24 27L39 20L41 11L37 4',
+ fakePass:'M23 27L28 24M10 20L14 9L30 6M31 20L43 10',
+ wall:'M24 27L36 15V3M28 15V4M20 15V4',
+ reverse:'M20 26L37 21L5 14V4',
+ middle:'M24 26V3M20 10L15 5M28 10L33 5',
+ contain:'M8 4L4 16L11 21M40 4L44 16L37 21',
+ sellout:'M5 6L23 24M16 6L23 24M43 6L25 24M32 6L25 24',
+ twoBoot:'M24 27L40 23L43 17M29 20L37 8H45',
+ twoOption:'M24 26L16 16L5 13V6M16 16V4'
+});
 function diagram(c){
- const def=c.kind==='defense',path=lines[c.id]||'M5 24Q22 -10 44 11';
- const f=(def?[7,14,20,27,34,41]:[5,14,19,24,29,34,43]).map(x=>def?'<path d="M'+(x-1.5)+' 17l3 3m-3 0l3-3" stroke="#c6e7ff" stroke-width="1.6"/>':'<circle cx="'+x+'" cy="20" r="1.7" fill="#bee5ff"/>').join('');
- return '<svg class="diagram" viewBox="0 0 48 30" aria-hidden="true"><path stroke="#7194a6" stroke-dasharray="2 2" d="M0 15H48"/>'+f+'<path d="'+path+'" stroke-linejoin="round" stroke-linecap="round" stroke-width="2.4" stroke="'+(def?'#70ebff':c.kind==='run'?'#66f1a1':'#ffda58')+'" fill="none"/></svg>'
+ const d=c.kind==='defense'||['block','contain','sellout'].includes(c.id);
+ const color=d?'#70ebff':c.kind==='run'?'#66f1a1':c.id.startsWith('fake')?'#ff9f6b':'#ffda58';
+ const markers=(d?[5,12,20,28,36,43]:[5,14,19,24,29,34,43]).map(x=>d?'<path d="M'+(x-1.5)+' 14l3 3m-3 0l3-3" stroke="#c6e7ff" stroke-width="1.6"/>':'<circle cx="'+x+'" cy="20" r="1.7" fill="#bee5ff"/>').join('');
+ return '<svg class="diagram" viewBox="0 0 48 30" aria-hidden="true"><path stroke="#7194a6" stroke-dasharray="2 2" d="M0 15H48"/>'+markers+'<path d="'+lines[c.id]+'" stroke-linejoin="round" stroke-linecap="round" stroke-width="2.2" stroke="'+color+'" fill="none"/></svg>'
 }
 const slim=()=>matchMedia('(max-width:580px),(max-width:760px) and (orientation:portrait),(max-height:550px)').matches;
-const cat=c=>c.kind==='kick'?'Kicks':c.kind==='clock'?'Clock':slim()?c.kind==='run'?'Run':'Pass':'Run & pass';
+// Sort the legal calls for this snap into small groups on any screen.
+const families=[
+ ['Run',[
+   ['Inside',['dive','power','counter','trap','draw','sneak']],
+   ['Outside',['sweep','option','stretch','toss']]]],
+ ['Pass',[
+   ['Quick',['slants','screen','mesh','hitch','bubble']],
+   ['Medium',['flood','pa','corner','dig','boot']],
+   ['Deep',['post','seam','verts','wheel','go']]]],
+ ['Kicks',[['Kicks',['fg','punt','coffin','hang','fakeRun','fakePass']]]],
+ ['Clock',[['Clock',['kneel','spike']]]],
+ ['Front',[['Front',['base','edge','spy','crash']]]],
+ ['Blitz',[['Blitz',['stack','man','fire','overload']]]],
+ ['Man',[['Man',['press','robber','nickel','bracket']]]],
+ ['Zone',[['Zone',['zone','deep','quarters','prevent']]]]
+];
+const defGroup=new Map(families.slice(4).flatMap(([name,pages])=>pages[0][1].map(k=>[k,name])));
+const cues={
+ base:['Standard','Play the call as drawn.'],
+ protect:['Protect','Protect the QB and secure the ball. Fewer big plays, fewer mistakes.'],
+ attack:['Attack','Push for extra yards. More chances for a big gain, with more risk of a sack or turnover.'],
+ wrap:['Wrap up','Make the tackle first. Limit big gains at the cost of fewer takeaways.'],
+ strip:['Strip ball','Go for a takeaway. A missed tackle can give up extra yards.']
+};
+const adjName=e=>e.adjust?' · '+cues[e.adjust][0]:'';
+let adjustment='base',section='';
+function resetPlan(){adjustment='base';section='';filter=''}
+function menuState(){
+ const calls=FB.calls(g),rec=FB.suggest(g),pick=calls.find(c=>c.id===rec)||calls[0];
+ const cards=new Map(calls.map(c=>[c.id,c]));
+ const normal=g.phase==='scrimmage'&&(!g.poss||!g.intent)||g.phase==='try'&&g.poss&&g.intent==='two';
+ const groups=normal?families.map(([name,pages])=>[name,pages.map(([title,ids])=>[title,ids.map(id=>cards.get(id)).filter(Boolean)]).filter(p=>p[1].length)]).filter(f=>f[1].length):[];
+ const listed=new Set(groups.flatMap(f=>f[1].flatMap(p=>p[1])));
+ const other=calls.filter(c=>!listed.has(c));
+ if(other.length)groups.push(['Special',[['Special',other]]]);
+ const recommended=pref().assist?pick:calls[0];
+ const group=groups.find(f=>f[0]===filter)||groups.find(f=>f[1].some(p=>p[1].includes(recommended)))||groups[0];
+ const sub=group[1].find(p=>p[0]===section)||group[1].find(p=>p[1].includes(recommended))||group[1][0];
+ filter=group[0];section=sub[0];
+ const canAdjust=calls.some(c=>FB.tactics(g,c.id).length>1);
+ return {calls,pick,groups,group,sub,canAdjust}
+}
+function navMenu(m,action){
+ const {group,groups,sub}=m;
+ return (groups.length>1?seg(action,groups.map(f=>[f[0],f[0]]),group[0],'family'):'')+
+ (group[1].length>1?seg(action+'Sub',group[1].map(p=>[p[0],p[0]]),sub[0],'subgroup'):'')
+}
+function readOpponent(){
+ const defending=Boolean(g.poss),opp=g.teams[1].abbr;
+ const recent=g.log.filter(e=>e.poss===g.poss&&e.phase==='scrimmage'&&['run','pass'].includes(e.kind)&&defGroup.has(e.defId)).slice(-8);
+ if(!recent.length)return '<div class="oppscout">'+cap(opp+' tendencies')+'<p>No '+(defending?'offensive':'defensive')+' snaps to scout yet. Check back after their first play.</p></div>';
+ const names=defending?['Run','Pass']:['Front','Blitz','Man','Zone'];
+ const pattern=recent.map(e=>defending?e.kind==='run'?'Run':'Pass':defGroup.get(e.defId));
+ const tally=names.map(n=>pattern.filter(k=>k===n).length);
+ const best=Math.max(...tally),lead=names[tally.indexOf(best)];
+ const advice={Run:'Try Run blitz inside or Contain edge outside.',Pass:'Cover 2 challenges short routes. Quarters guards deeper throws.',Blitz:'Try a screen or Quick slants to beat pressure.',Front:'Try Play action to draw the linebackers forward.',Zone:'Try Sideline flood or Smash to stretch their coverage.',Man:'Try Mesh to get separation on crossing routes.'};
+ const tip=best>=3&&best>recent.length/2?advice[lead]:recent.length<3?'A short sample. Watch for a pattern.':'They are mixing calls. Check the down and distance.';
+ return '<div class="oppscout">'+cap(opp+' · Last '+(recent.length===1?'':recent.length+' ')+(defending?'offensive':'defensive')+(recent.length===1?' snap':' snaps'))+
+ '<div class="reads">'+names.map((n,i)=>'<span><b>'+tally[i]+'</b> '+n+'</span>').join('')+'</div><p>'+tip+'</p></div>'
+}
+function adjustPanel(){
+ const ids=g.poss?['base','wrap','strip']:['base','protect','attack'];
+ dialog('Adjust this snap',readOpponent()+cap(g.poss?'Tackling':'Risk level')+
+ ids.map(k=>btn('adjust:'+k,'<span><b>'+cues[k][0]+'</b><small>'+cues[k][1]+'</small></span>'+(k===adjustment?ic('check'):''),
+ 'plate tactic'+(k===adjustment?' active':''),'aria-pressed="'+(k===adjustment)+'"')).join('')+
+ muted('Choose an approach, then call a play. It resets after the snap. Kicks, fakes and clock plays use their own rules.'),'tactics')
+}
+function openBook(){
+ const m=menuState();
+ dialog('Playbook','<div class="booknav">'+navMenu(m,'catalog')+'</div>'+
+ '<p class="booknote">Tap any play to run it now.'+(adjustment==='base'?'':m.sub[1].some(c=>FB.tactics(g,c.id).includes(adjustment))?' '+cues[adjustment][0]+' is on.':' Adjustments do not apply here.')+'</p>'+
+ m.sub[1].map(c=>btn('call:'+c.id,diagram(c)+'<span><b>'+c.label+'</b><small>'+c.hint+'</small></span>','plate explain')).join('')+
+ (m.canAdjust?readOpponent():'')+
+ '<div class="row buttons">'+btn('close','Back to field','plate')+(m.canAdjust?btn('adjustPanel','Adjust','plate'):'')+'</div>','catalog')
+}
 function book(){
- const calls=FB.calls(g),pick=calls.find(c=>c.id===FB.suggest(g))||calls[0],isOff=!g.poss&&g.phase==='scrimmage',groups=[...new Set(calls.map(cat))];
- if(!filter||!groups.includes(filter))filter=cat(pick);
- const plays=isOff?calls.filter(c=>cat(c)===filter):calls;
+ const m=menuState(),{pick,calls,sub,canAdjust}=m;
  const suggest=pref().assist&&calls.length>1;
- const reason=pick.hint;
  const choice=c=>btn('call:'+c.id,diagram(c)+'<span>'+c.label+(c.id==='fg'?'<small>'+Math.round(FB.fgChance(g)*100)+'% chance</small>':'')+'</span>','call '+(suggest&&pick.id===c.id?'pick':''),'title="'+c.hint+'"');
- const extra=FB.runoff(g,tempo);
- return '<div class="bookhead"><h2>'+callsTitle()+'</h2>'+btn('plays',ic('info')+'Plays','tiny')+'</div>'+
- (suggest?btn('call:'+pick.id,ic('star')+'<span><b>'+pick.label+'</b><small>'+reason+'</small></span>'+ic('play'),'suggest'):'')+
- (isOff&&groups.length>1?seg('filter',groups.map(c=>[c,c]),filter):'')+
- '<div class="calls">'+plays.map(choice).join('')+'</div>'+
+ const extra=FB.runoff(g,tempo),armed=adjustment!=='base';
+ const adjust=canAdjust?btn('adjustPanel',ic('settings')+(armed?cues[adjustment][0]:'Adjust'),'tiny adjust'+(armed?' active':''),'title="Scout the opponent and adjust the next snap"'):'';
+ return '<div class="bookhead"><h2>'+callsTitle()+'</h2><div>'+adjust+btn('plays',ic('info')+'Plays','tiny')+'</div></div>'+
+ (suggest?btn('call:'+pick.id,ic('star')+'<span><b>'+pick.label+'</b><small>'+pick.hint+'</small></span>'+ic('play'),'suggest'):'')+
+ navMenu(m,'filter')+
+ '<div class="calls">'+sub[1].map(choice).join('')+'</div>'+
  (g.phase==='scrimmage'&&!g.ot?'<div class="timing">'+(g.poss?'':seg('tempo',[['hurry','Hurry'],['normal','Normal'],['chew','Drain']],tempo))+'<div class="clockrow">'+btn('timeout','Timeout · '+g.timeouts[0],'tiny',!extra||!g.timeouts[0]?'disabled':'')+'<span class="'+(extra>=g.clock?'danger':'')+'">'+(extra?extra>=g.clock?'Clock will expire':extra+'s before snap':'Clock stopped')+'</span></div></div>':'')
 }
 function linescore(){
@@ -252,10 +371,10 @@ function game(scroll=true){
 }
 function stop(){if(anim)cancelAnimationFrame(anim);anim=0}
 function advance(id){
- const e=FB.step(g,id,tempo);if(!e)return;
+ const e=FB.step(g,id,tempo,FB.tactics(g,id).includes(adjustment)?adjustment:'base');if(!e)return;
  if(g.phase==='final'&&s)League.record(s,g.score);
  if(e.poss!==g.poss||e.q!==g.q)tempo='normal';
- filter='';save(true);return e
+ resetPlan();save(true);return e
 }
 function act(id,confirmed=false){
  const delay=FB.runoff(g,tempo);
@@ -268,7 +387,7 @@ function animate(e,replay){
  if(!duration||e.outcome==='clock')return finishPlay(replay);
  const pitch=$('pitch');$('live').innerHTML=btn('skip',(replay?'Replay':'Live')+' · Skip '+ic('skip'),'tiny');
  root.classList.add('animating');root.querySelectorAll('button:not([data-do="skip"])').forEach(el=>el.disabled=true);
- const result=root.querySelector('.result');if(result)result.innerHTML='<b>'+e.offense+'</b><span>vs '+e.defense+'</span>';
+ const result=root.querySelector('.result');if(result)result.innerHTML='<b>'+e.offense+'</b><span>vs '+e.defense+adjName(e)+'</span>';
  let start;
  const frame=now=>{
   if(start===undefined)start=now;
@@ -290,7 +409,7 @@ function simulate(full){
    if(!e||!full&&(g.poss!==who||e.td||e.safety||e.kind==='fg'||e.kind==='punt'||g.phase==='kickoff'))break
  }
  if(g.phase==='final'&&s)League.record(s,g.score);
- tempo=g.poss===who?prev:'normal';filter='';save(true);game();toast(n+' plays simulated')
+ tempo=g.poss===who?prev:'normal';resetPlan();save(true);game();toast(n+' plays simulated')
 }
 function drives(){
  const series=[];let d=null;
@@ -341,7 +460,7 @@ function statsTable(){
  [['Total yards','yards'],['Pass yards','pass'],['Rush yards','rush'],['Passes',['comp','att']],['Plays','plays'],['First downs','first'],['3rd downs',['third','thirdAtt']],['Turnovers','turnovers'],['Sacks made','sacks'],['Field goals',['fg','fgAtt']]].map(([label,k])=>'<tr><td>'+label+'</td>'+g.stats.map(x=>'<td>'+val(x,k)+'</td>').join('')+'</tr>').join('')+'</tbody></table>'
 }
 function stats(log=false){
- dialog('Game report',seq('report',['Box score','Play log'],+log)+(log?(g.log.length?g.log.slice().reverse().map(e=>'<article>'+cap(quarter(e)+' '+(e.q<=4?time(e):'')+' · '+g.teams[e.poss].abbr+' · '+e.score.join('–'))+'<b>'+e.offense+' vs '+e.defense+'</b><p>'+e.headline+' · '+e.text+'</p></article>').join(''):muted('No plays yet.')):statsTable()))
+ dialog('Game report',seq('report',['Box score','Play log'],+log)+(log?(g.log.length?g.log.slice().reverse().map(e=>'<article>'+cap(quarter(e)+' '+(e.q<=4?time(e):'')+' · '+g.teams[e.poss].abbr+' · '+e.score.join('–'))+'<b>'+e.offense+' vs '+e.defense+adjName(e)+'</b><p>'+e.headline+' · '+e.text+'</p></article>').join(''):muted('No plays yet.')):statsTable()))
 }
 function finalScore(){
  const win=g.score[0]>g.score[1],e=g.log.at(-1);
@@ -392,7 +511,7 @@ document.addEventListener('click',ev=>{
   case 'accept':close();setupView(false);break;
   case 'start':if(data.slots[setup.mode])ask('Replace '+titles[setup.mode]+'?',muted('You’ll replace '+details(data.slots[setup.mode])+'. Your other two modes are safe.'),'Start new',start);else start();break;
   case 'tab':tab=x;hub(false);break;
-  case 'hub':tab='Next up';hub();break;
+  case 'hub':resetPlan();tab='Next up';hub();break;
   case 'kickoff':kickOff();break;
   case 'recruit':{
    const o=League.options(s).find(t=>t.id===x);
@@ -401,12 +520,16 @@ document.addEventListener('click',ev=>{
   case 'call':close();act(x);break;
   case 'skip':finishPlay();break;
   case 'replay':animate(g.log.at(-1),true);break;
-  case 'filter':filter=x;game(false);break;
+  case 'filter':case 'filterSub':case 'catalog':case 'catalogSub':
+   if(a.endsWith('Sub'))section=x;else{filter=x;section=''}
+   game(false);if(a.startsWith('catalog'))openBook();break;
+  case 'adjustPanel':adjustPanel();break;
+  case 'adjust':adjustment=x;close();game(false);break;
   case 'tempo':tempo=x;game(false);break;
   case 'timeout':if(FB.timeout(g)){save(true);game(false);toast('Marshall timeout. Clock stopped.')};break;
   case 'stats':stats();break;
   case 'report':stats(!!+x);break;
-  case 'plays':dialog('Playbook',muted('Tap a play here to call it now.')+FB.calls(g).map(c=>btn('call:'+c.id,diagram(c)+'<span><b>'+c.label+'</b><small>'+c.hint+'</small></span>','plate explain')).join(''));break;
+  case 'plays':openBook();break;
   case 'sim':dialog('Simulate',muted('Your coordinator will call the plays. Results count and save immediately.')+btn('drive','Next possession change','plate wide')+btn('simend','Finish this game','gold wide'));break;
   case 'drive':close();simulate(false);break;
   case 'simweek':case 'simend':ask('Simulate to the final?',muted('All remaining plays will use the suggested calls. The final score will count.'),'Simulate',()=>{if(a==='simweek')kickOff();simulate(true)});break;

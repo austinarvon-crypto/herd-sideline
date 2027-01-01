@@ -34,10 +34,19 @@ function spot(x,minutes){
   if(x.phase==='kickoff')ok([20,35].includes(x.spot)&&x.q<=4&&x.down===1&&x.toGo===10);
   if(x.q<=4&&x.phase!=='try'&&x.phase!=='final')ok(x.clock>0);
 }
-const offense=['dive','sweep','option','slants','flood','post','screen','pa'];
-const defense=['base','stack','edge','man','zone','deep'];
+// Keep the v1 envelope. Past seasons and in-progress games can contain a mix of
+// original and expanded calls, including snaps without a tactical adjustment.
+const runs=['dive','sweep','option','power','counter','draw','sneak','toss','trap','stretch'];
+const passes=['slants','flood','post','screen','pa','mesh','hitch','seam','verts','wheel','corner','boot','bubble','dig','go'];
+const offense=[...runs,...passes];
+const defense=['base','stack','edge','man','zone','deep','spy','crash','fire','press','robber','quarters','prevent','nickel','bracket','overload'];
+const punts=['punt','coffin','hang'];
+const returners=['return','wall','reverse','middle'];
+const kickoffDefense=[...returners,'hands'], puntDefense=[...returners,'safe','block','sellout'], rush=['block','contain','sellout'];
 const logCalls={
-  kickoff:['kick','sky','onside'],scrimmage:[...offense,'fg','punt','kneel','spike'],try:['pat','twoRun','twoPass']
+  kickoff:['kick','sky','onside','squib','cornerKick'],
+  scrimmage:[...offense,'fg',...punts,'fakeRun','fakePass','kneel','spike'],
+  try:['pat','twoRun','twoPass','twoBoot','twoOption']
 };
 const outcomes={
   kickoff:['return','touchback','onside'],punt:['return','touchback'],fg:['good','miss'],pat:['good','miss'],
@@ -51,7 +60,7 @@ function validateLog(g) {
   list(g.log,0,4000);
   for(let i=0;i<g.log.length;i++){
     const e=g.log[i];
-    shape(e,'phase poss spot down toGo q clock kind offId defId offense defense yards returnYards air td safety recovered outcome headline text score','distance cpuTimeout');
+    shape(e,'phase poss spot down toGo q clock kind offId defId offense defense yards returnYards air td safety recovered outcome headline text score','distance cpuTimeout adjust');
     ok(typeof e.phase==='string'&&own(logCalls,e.phase)&&logCalls[e.phase].includes(e.offId));
     ok(typeof e.kind==='string'&&own(outcomes,e.kind)&&outcomes[e.kind].includes(e.outcome));
     spot(e,g.minutes);
@@ -59,13 +68,24 @@ function validateLog(g) {
     ok((e.q===q&&e.clock<=clock)||e.q===q+1);
     q=e.q;clock=e.clock;
     const action=e.offId;
+    // The clock can expire before a called punt, kick or fake. No play
+    // stats, adjustments or kicking distance are recorded for that snap.
+    if(e.outcome==='clock')ok(e.phase==='scrimmage'&&e.q<=4&&action!=='spike');
     const expected=e.outcome==='clock'?'kneel':e.phase==='kickoff'?'kickoff':
-      ['twoRun','dive','sweep','option'].includes(action)?'run':
-      ['twoPass','slants','flood','post','screen','pa'].includes(action)?'pass':action;
+      punts.includes(action)?'punt':
+      runs.includes(action)||['twoRun','twoOption','fakeRun'].includes(action)?'run':
+      passes.includes(action)||['twoPass','twoBoot','fakePass'].includes(action)?'pass':action;
     ok(e.kind===expected);
-    const allowed=e.phase==='kickoff'?['hands','return']:action==='punt'?['block','safe','return']:
-      action==='pat'||action==='fg'?['block']:defense;
+    const allowed=e.phase==='kickoff'?kickoffDefense:punts.includes(action)||action==='fakeRun'?puntDefense:
+      action==='pat'||action==='fg'||action==='fakePass'?rush:defense;
     ok(allowed.includes(e.defId));
+    ok(e.offense===FB.play(action).label&&e.defense===FB.play(e.defId).label);
+    if(own(e,'adjust')){
+      const user=e.poss?e.defId:e.offId;
+      // Marshall sets its defense before the CPU can reveal a kneel or spike.
+      ok(e.phase==='scrimmage'&&e.outcome!=='clock'&&defense.includes(e.defId));
+      ok((e.poss?['strip','wrap']:['protect','attack']).includes(e.adjust)&&FB.tactics(e,user).includes(e.adjust));
+    }
     for(const f of ['offense','defense','headline','text'])safe(e[f],f==='text'?300:90);
     num(e.yards,-e.spot,100-e.spot);num(e.air,-e.spot,100-e.spot);num(e.returnYards,0,100);
     for(const f of ['td','safety','recovered'])bool(e[f]);
